@@ -9,7 +9,7 @@ const COLUMNS = [
       { href: "/products", label: "Tất cả sản phẩm" },
       { href: "/products?sort=newest", label: "Hàng mới về" },
       { href: "/products?sort=best_selling", label: "Bán chạy" },
-      { href: "/orders", label: "Tra cứu đơn mua" },
+      { href: "/orders", label: "Đơn mua của tôi" },
     ],
   },
   {

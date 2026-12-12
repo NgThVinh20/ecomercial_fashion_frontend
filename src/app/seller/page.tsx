@@ -1,15 +1,11 @@
-import { SectionGrid } from "@/components/layout/section-grid";
-import { SELLER_NAV } from "@/components/seller/seller-nav";
+import type { Metadata } from "next";
+import { SellerDashboard } from "./seller-dashboard";
 
-// Tổng quan tạm thời; nhánh feature/seller thêm số dư ví, đơn chờ xác nhận
+export const metadata: Metadata = { title: "Bảng điều khiển" };
+
+// Nội dung chỉ hiện sau khi trình duyệt xác nhận đăng nhập, nên trang không điều hướng tức thì được: bỏ kiểm tra instant navigation
+export const instant = false;
+
 export default function SellerHomePage() {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-medium tracking-tight">Bảng điều khiển</h1>
-        <p className="text-sm text-muted-foreground">Quản lý shop, sản phẩm, đơn hàng và doanh thu.</p>
-      </div>
-      <SectionGrid groups={SELLER_NAV} />
-    </div>
-  );
+  return <SellerDashboard />;
 }
