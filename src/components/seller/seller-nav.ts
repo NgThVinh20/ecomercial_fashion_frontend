@@ -1,7 +1,7 @@
 import { LayoutDashboard, Package, PackagePlus, Receipt, Store, Tags, TicketPercent, Wallet } from "lucide-react";
 import type { NavGroup } from "@/components/layout/dashboard-shell";
 
-// Menu Kênh người bán (theo nhóm như Stitch). Các trang được thêm dần ở nhánh feature/seller
+// Menu Kênh người bán (theo nhóm như Stitch)
 export const SELLER_NAV: NavGroup[] = [
   { title: "Tổng quan", items: [{ href: "/seller", label: "Bảng điều khiển", icon: LayoutDashboard }] },
   {

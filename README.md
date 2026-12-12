@@ -54,7 +54,7 @@ src/
 │   │   ├── payment/vnpay-return/ Kết quả thanh toán VNPay
 │   │   ├── reviews/             Đánh giá sản phẩm đã mua
 │   │   └── open-shop/           Đăng ký mở shop
-│   ├── seller/                  Kênh người bán
+│   ├── seller/                  Kênh người bán: tổng quan, sản phẩm, danh mục shop, đơn, voucher, ví, hồ sơ shop
 │   ├── admin/                   Trang quản trị
 │   └── api/session/             Route handler giữ refresh token trong cookie
 ├── components/
@@ -64,7 +64,8 @@ src/
 │   ├── home/                    Các khối dữ liệu của trang chủ
 │   ├── product/                 Chọn biến thể + thêm giỏ, đánh giá sản phẩm
 │   ├── order/                   Nhãn trạng thái, ảnh món hàng
-│   ├── auth/, form/, seller/, admin/
+│   ├── seller/                  Khung trang người bán: tiêu đề, ô số liệu, form sản phẩm, bảng biến thể, nút xử lý đơn
+│   ├── auth/, form/, admin/
 ├── hooks/                       use-cart, use-countdown, use-now
 └── lib/
     ├── api/                     Hàm gọi API (client.ts dùng chung, mỗi mô-đun một file)

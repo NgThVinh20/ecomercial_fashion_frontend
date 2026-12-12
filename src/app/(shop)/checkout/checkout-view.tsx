@@ -138,6 +138,7 @@ function Checkout({ ids }: { ids: number[] }) {
       }
       qc.invalidateQueries({ queryKey: CART_KEY });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["vouchers"] }); // các mã vừa dùng không còn gợi ý ở đơn sau
 
       if (order.payment_method === "VNPAY") {
         try {

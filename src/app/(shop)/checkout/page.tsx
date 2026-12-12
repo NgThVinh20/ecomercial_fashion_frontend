@@ -6,6 +6,9 @@ import { CheckoutView } from "./checkout-view";
 
 export const metadata: Metadata = { title: "Thanh toán" };
 
+// Nội dung chỉ hiện sau khi trình duyệt xác nhận đăng nhập, nên trang không điều hướng tức thì được: bỏ kiểm tra instant navigation
+export const instant = false;
+
 // Thanh toán: /checkout?items=<id các món trong giỏ>
 export default function CheckoutPage() {
   return (

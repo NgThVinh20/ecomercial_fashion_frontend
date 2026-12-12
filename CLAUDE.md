@@ -176,6 +176,8 @@ Không dùng ở frontend: `GET /payments/vnpay/ipn` (VNPay gọi), `POST /shipp
   - `useAuth()` → `{ status, user, loggedOut, login, logout, reload }`. `reload()` làm mới token và tải lại user (dùng sau khi shop được duyệt để nhận role SELLER).
   - `api<T>(path, { method, body, query, anonymous, headers })` trả phần `data`; `apiRaw<T>` trả nguyên thân (`{ data, meta }`); lỗi ném `ApiError { status, code, message }`; `errorMessage(err)` để hiển thị. Body là `FormData` thì gửi multipart.
   - `<RequireRole roles={[...]} fallback={...}>` bọc trang cần đăng nhập.
+- Layout `/seller`, `/admin` bọc `RequireRole` trong `<Suspense>` (đọc `usePathname`), nếu không trang có tham số `[id]` không build được.
+- Next.js giữ trang cũ (Activity) khi chuyển trang: form tạo mới phải tự xóa dữ liệu sau khi lưu.
 - Phân quyền giao diện: layout `/seller` chỉ cho SELLER (chưa có shop / shop chưa ACTIVE → hướng sang trang đăng ký / trạng thái shop), layout `/admin` chỉ cho ADMIN. Backend vẫn là lớp kiểm tra quyền thật.
 
 ### 4.4 Quy ước code
@@ -215,13 +217,13 @@ Không dùng ở frontend: `GET /payments/vnpay/ipn` (VNPay gọi), `POST /shipp
 | `feature/auth` | 10–11/12 | **Đã viết** (chờ merge): cấu hình (cổng 3001, rewrites, `.env.example`), hàm gọi API + làm mới token, route handler phiên, AuthProvider, QueryProvider, Toaster, giao diện Stitch, 3 bố cục, header / footer, đăng ký (bắt buộc số điện thoại, đồng ý điều khoản), OTP, đăng nhập (ghi nhớ đăng nhập), quên / đặt lại mật khẩu, đăng xuất, chặn theo vai trò, trang tài khoản. Cần backend `feature/forgot-password` |
 | `feature/catalog` | 12/12 | **Đã viết**: trang chủ (danh mục kèm ảnh sản phẩm bán chạy nhất, voucher sàn, hàng mới về, bán chạy), `/products`, `/products/[id]` (kèm đánh giá), `/shops/[slug]`, số lượng giỏ trên header. Cần backend `feature/reviews` |
 | `feature/checkout` | 12–13/12 | **Đã viết**: `/cart` (chọn món, đổi số lượng / phân loại, xóa; "Mua ngay" chọn sẵn món vừa thêm qua `?select=`), `/checkout?items=` (người nhận, nhớ địa chỉ lần trước trên trình duyệt, voucher sàn + từng shop kiểm qua preview, COD / VNPay, Idempotency-Key một lần mỗi lần mở trang), `/payment/vnpay-return` (xác minh chữ ký, chờ IPN), `/orders` (tab trạng thái), `/orders/[id]` (đếm ngược, thanh toán lại, hủy, đã nhận hàng, hoàn tiền, mã vận đơn), `/reviews` (chờ đánh giá / đã đánh giá, viết đánh giá kèm tối đa 5 ảnh), `/open-shop`. Backend cần `VNP_RETURN_URL=http://localhost:3001/payment/vnpay-return` |
-| `feature/seller` | 14–15/12 | Toàn bộ trang người bán |
+| `feature/seller` | 12/12 | **Đã viết**: `/seller` (việc cần xử lý, số dư, bán chạy, đơn chờ xác nhận), `/seller/products` (+ `/new` tạo biến thể theo màu × size, `/[id]` sửa thông tin / ảnh / biến thể), `/seller/shop-categories` (thêm, đổi tên, ẩn, sắp xếp, gắn sản phẩm), `/seller/orders` (+ `/[id]`), `/seller/vouchers`, `/seller/wallet`, `/seller/settings` (logo, ảnh bìa, đổi ngân hàng bằng OTP). Gọi API qua `src/lib/api/seller.ts`; khóa truy vấn trong `src/lib/seller-queries.ts` |
 | `feature/admin` | 16/12 | Toàn bộ trang admin |
 | (sửa lỗi) | 17/12 | Chạy toàn luồng, sửa lỗi, cập nhật README |
 
 Mỗi nhánh xong: Vinh tạo PR, merge, `git pull` trên `main`, rồi mới tạo nhánh sau.
 
-Các link trong menu người bán / admin và header (`/products`, `/cart`, `/orders`, `/open-shop`...) trỏ tới trang của nhánh sau; hiện báo 404 là bình thường.
+Các link trong menu admin trỏ tới trang của nhánh `feature/admin`; hiện báo 404 là bình thường.
 
 ## 7. Thiết lập ban đầu (đã làm xong)
 

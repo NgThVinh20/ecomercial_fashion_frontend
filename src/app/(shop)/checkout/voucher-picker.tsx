@@ -1,6 +1,7 @@
 "use client";
 
 // Nhập mã voucher hoặc chọn nhanh từ các voucher đang diễn ra (sàn: GET /vouchers, shop: GET /shops/:slug/vouchers).
+// Gọi kèm token để backend bỏ các mã tài khoản này đã dùng (mỗi người mỗi mã 1 lần), tránh gợi ý mã bấm vào sẽ báo lỗi.
 // Backend kiểm tra đủ điều kiện ở bước xem trước; lỗi thì báo và không áp.
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Money, Voucher } from "@/lib/api/catalog-types";
 import { api } from "@/lib/api/client";
+import { useAuth } from "@/lib/auth/auth-context";
 import { formatVnd } from "@/lib/format";
 
 export function VoucherPicker({
@@ -30,9 +32,10 @@ export function VoucherPicker({
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const { user } = useAuth();
   const { data: vouchers } = useQuery({
-    queryKey: ["vouchers", slug ?? "platform"],
-    queryFn: () => api<Voucher[]>(slug ? `/shops/${slug}/vouchers` : "/vouchers", { anonymous: true }),
+    queryKey: ["vouchers", slug ?? "platform", user?.id_user],
+    queryFn: () => api<Voucher[]>(slug ? `/shops/${slug}/vouchers` : "/vouchers"),
     staleTime: 60_000,
   });
 
