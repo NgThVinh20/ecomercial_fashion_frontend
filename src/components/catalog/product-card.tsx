@@ -1,19 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
+import { io } from "next/cache";
 import { ImageOff, Star } from "lucide-react";
 import type { ProductListItem } from "@/lib/api/catalog-types";
 import { formatCount, formatRating, formatVnd } from "@/lib/format";
 
 const NEW_DAYS = 7;
 
-/** Sản phẩm đăng trong 7 ngày gần đây (badge "Mới"). Lưới luôn render sau khi gọi API nên đọc giờ hiện tại được. */
-function isNewProduct(createdAt: string) {
-  return Date.now() - new Date(createdAt).getTime() < NEW_DAYS * 86_400_000;
-}
+/** Giờ hiện tại (ms). Chỉ gọi sau `await io()` để Next.js không đưa giá trị này vào phần prerender. */
+const currentTime = () => Date.now();
 
 // Thẻ sản phẩm trong lưới (theo Stitch: ảnh dọc 3:4, tên shop, tên, giá, đánh giá, lượt bán)
-export function ProductCard({ product }: { product: ProductListItem }) {
-  const isNew = isNewProduct(product.created_at);
+export function ProductCard({ product, now }: { product: ProductListItem; now: number }) {
+  // Badge "Mới": đăng trong 7 ngày gần đây
+  const isNew = now - new Date(product.created_at).getTime() < NEW_DAYS * 86_400_000;
   const rating = Number(product.rating_avg);
 
   return (
@@ -66,11 +66,14 @@ export function ProductCard({ product }: { product: ProductListItem }) {
   );
 }
 
-export function ProductGrid({ products, className }: { products: ProductListItem[]; className?: string }) {
+export async function ProductGrid({ products, className }: { products: ProductListItem[]; className?: string }) {
+  // Cache Components: đọc giờ hiện tại phải sau io(), nếu không Next.js báo lỗi blocking-prerender-current-time
+  await io();
+  const now = currentTime();
   return (
     <div className={className ?? "grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4"}>
       {products.map((p) => (
-        <ProductCard key={p.id_product} product={p} />
+        <ProductCard key={p.id_product} product={p} now={now} />
       ))}
     </div>
   );
