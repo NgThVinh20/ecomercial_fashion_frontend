@@ -14,22 +14,14 @@ import type { ProductDetail, Sku } from "@/lib/api/catalog-types";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-context";
 import { formatCount, formatPriceRange, formatRating, formatVnd } from "@/lib/format";
+import { sortSizes } from "@/lib/sizes";
 import { cn } from "@/lib/utils";
 
 const MAX_QTY = 99; // giới hạn số lượng một biến thể trong giỏ (theo backend)
 
 const uniq = (xs: string[]) => [...new Set(xs)];
 
-// Sắp size theo thứ tự quen thuộc (XS < S < M < L < XL...), size số theo giá trị, còn lại theo chữ
-const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "XXXL", "3XL", "4XL", "FREESIZE", "FREE SIZE"];
-function sizeRank(s: string) {
-  const i = SIZE_ORDER.indexOf(s.trim().toUpperCase());
-  if (i >= 0) return i;
-  const n = Number(s);
-  return Number.isFinite(n) ? 100 + n : 10_000;
-}
-const sortSizes = (xs: string[]) =>
-  [...xs].sort((a, b) => sizeRank(a) - sizeRank(b) || a.localeCompare(b, "vi"));
+
 
 export function ProductPurchase({ product }: { product: ProductDetail }) {
   const skus = useMemo(() => product.skus.filter((s) => s.is_active), [product.skus]);
@@ -83,8 +75,9 @@ export function ProductPurchase({ product }: { product: ProductDetail }) {
       return;
     }
     try {
-      await add.mutateAsync({ id_sku: selected.id_sku, quantity: qty });
-      if (buyNow) router.push("/cart");
+      const item = await add.mutateAsync({ id_sku: selected.id_sku, quantity: qty });
+      // Mua ngay: sang giỏ và chỉ chọn sẵn món vừa thêm
+      if (buyNow) router.push(`/cart?select=${item.id_cart_item}`);
       else
         toast.success("Đã thêm vào giỏ hàng", {
           action: { label: "Xem giỏ", onClick: () => router.push("/cart") },

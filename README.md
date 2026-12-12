@@ -23,6 +23,7 @@ Giao diện Next.js cho backend sàn thương mại điện tử thời trang (r
    yarn dev
    ```
    Mở http://localhost:3001.
+4. Thanh toán VNPay: trong `.env` của backend đặt `VNP_RETURN_URL=http://localhost:3001/payment/vnpay-return` để VNPay đưa trình duyệt về trang kết quả của frontend.
 
 Lệnh khác: `yarn build` (bản chạy thật), `yarn start`, `yarn lint`, `yarn typecheck`.
 
@@ -47,7 +48,12 @@ src/
 │   ├── (auth)/                  Đăng nhập, đăng ký, xác thực email, quên / đặt lại mật khẩu
 │   ├── (shop)/                  Trang người mua (header + footer)
 │   │   ├── products/            Danh sách / tìm kiếm / lọc, chi tiết sản phẩm
-│   │   └── shops/[slug]/        Trang shop
+│   │   ├── shops/[slug]/        Trang shop
+│   │   ├── cart/, checkout/     Giỏ hàng, thanh toán
+│   │   ├── orders/              Đơn mua, chi tiết đơn
+│   │   ├── payment/vnpay-return/ Kết quả thanh toán VNPay
+│   │   ├── reviews/             Đánh giá sản phẩm đã mua
+│   │   └── open-shop/           Đăng ký mở shop
 │   ├── seller/                  Kênh người bán
 │   ├── admin/                   Trang quản trị
 │   └── api/session/             Route handler giữ refresh token trong cookie
@@ -57,8 +63,9 @@ src/
 │   ├── catalog/                 Thẻ sản phẩm, voucher, sao đánh giá, phân trang
 │   ├── home/                    Các khối dữ liệu của trang chủ
 │   ├── product/                 Chọn biến thể + thêm giỏ, đánh giá sản phẩm
+│   ├── order/                   Nhãn trạng thái, ảnh món hàng
 │   ├── auth/, form/, seller/, admin/
-├── hooks/                       use-cart, use-countdown
+├── hooks/                       use-cart, use-countdown, use-now
 └── lib/
     ├── api/                     Hàm gọi API (client.ts dùng chung, mỗi mô-đun một file)
     ├── auth/                    Trạng thái đăng nhập, quy tắc form
