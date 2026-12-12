@@ -181,6 +181,7 @@ Không dùng ở frontend: `GET /payments/vnpay/ipn` (VNPay gọi), `POST /shipp
 - Phân quyền giao diện: layout `/seller` chỉ cho SELLER (chưa có shop / shop chưa ACTIVE → hướng sang trang đăng ký / trạng thái shop), layout `/admin` chỉ cho ADMIN. Backend vẫn là lớp kiểm tra quyền thật.
 
 ### 4.4 Quy ước code
+- Dùng chung giữa Kênh người bán và Trang quản trị: `src/components/dashboard/` (tiêu đề trang, ô số liệu, phân trang, hộp xác nhận kèm ô lý do, thanh lọc tab + tìm kiếm) và `src/components/dashboard/vouchers/` (quản lý voucher, `scope="shop" | "platform"` quyết định API và chữ hiển thị).
 - Cấu trúc: trang chủ `src/app/page.tsx` (tự bọc `ShopFrame`); `src/app/(shop)/...` (người mua, layout có header / footer); `src/app/(auth)/...`; `src/app/seller/...`, `src/app/admin/...` (layout có `RequireRole` + `DashboardShell`, menu ở `components/seller/seller-nav.ts`, `components/admin/admin-nav.ts`); `src/lib/api/<mô-đun>.ts` (hàm gọi API + kiểu dữ liệu); `src/lib/format.ts` (tiền, ngày, số đếm, điểm sao); `src/lib/server/public-api.ts` (Server Component gọi API công khai: `getPublic` 404 → `notFound()`, `tryGetPublic` lỗi → null); `src/lib/api/catalog-types.ts` (kiểu dữ liệu sản phẩm, shop, voucher, đánh giá); `src/components/catalog/` (thẻ sản phẩm, voucher, phân trang bằng link); `src/components/form/form-field.tsx` (nhãn + lỗi cho ô nhập).
 - Trang có `useSearchParams` thì `page.tsx` (Server Component) bọc form client trong `<Suspense>` (bắt buộc với Cache Components).
 - Kiểm tra trước khi xong: `yarn typecheck`, `yarn lint`, `yarn build`.
@@ -206,6 +207,8 @@ Không dùng ở frontend: `GET /payments/vnpay/ipn` (VNPay gọi), `POST /shipp
 - `/account`: thông tin tài khoản; mục "Mở shop" (`/open-shop`: đăng ký, xem trạng thái, sửa hồ sơ bị từ chối).
 - `/reviews`: đánh giá sản phẩm đã mua (dòng hàng của đơn con hoàn tất, mỗi dòng 1 lần, tối đa 5 ảnh, không sửa).
 
+**Quản trị (`/admin`, cùng bố cục thanh bên):** tổng quan (shop chờ duyệt, hoàn tiền chờ duyệt, hoàn tiền lỗi, lệnh rút chờ xử lý), `/admin/shops`, `/admin/categories`, `/admin/products`, `/admin/orders` (+ `/[id]`), `/admin/vouchers`, `/admin/withdrawals`, `/admin/reviews`. Không có trang quản lý người dùng vì backend chưa có API.
+
 **Người bán (`/seller`, bố cục có thanh bên):** tổng quan (số dư, đơn chờ xác nhận), `/seller/orders` (tab trạng thái; xác nhận, hủy có lý do, giao hàng), `/seller/orders/[id]`, `/seller/products` (+ `/new`, `/[id]`: ảnh, SKU, danh mục sàn cấp cuối, danh mục shop, ẩn / hiện, nổi bật, xóa), `/seller/shop-categories`, `/seller/vouchers` (+ tạo / sửa theo quy tắc sửa), `/seller/wallet` (số dư, lịch sử bút toán, rút tiền, danh sách lệnh, hủy lệnh), `/seller/settings` (sửa shop, đổi ngân hàng).
 
 **Admin (`/admin`, bố cục có thanh bên):** `/admin/shops` (lọc trạng thái, duyệt / từ chối / khóa / mở khóa), `/admin/categories` (cây 3 cấp, hoa hồng), `/admin/products` (cấm / gỡ cấm), `/admin/orders` (+ chi tiết: thanh toán, hoàn tiền; duyệt / từ chối / thử lại hoàn tiền), `/admin/vouchers`, `/admin/withdrawals` (đã chuyển khoản / từ chối).
@@ -218,12 +221,10 @@ Không dùng ở frontend: `GET /payments/vnpay/ipn` (VNPay gọi), `POST /shipp
 | `feature/catalog` | 12/12 | **Đã viết**: trang chủ (danh mục kèm ảnh sản phẩm bán chạy nhất, voucher sàn, hàng mới về, bán chạy), `/products`, `/products/[id]` (kèm đánh giá), `/shops/[slug]`, số lượng giỏ trên header. Cần backend `feature/reviews` |
 | `feature/checkout` | 12–13/12 | **Đã viết**: `/cart` (chọn món, đổi số lượng / phân loại, xóa; "Mua ngay" chọn sẵn món vừa thêm qua `?select=`), `/checkout?items=` (người nhận, nhớ địa chỉ lần trước trên trình duyệt, voucher sàn + từng shop kiểm qua preview, COD / VNPay, Idempotency-Key một lần mỗi lần mở trang), `/payment/vnpay-return` (xác minh chữ ký, chờ IPN), `/orders` (tab trạng thái), `/orders/[id]` (đếm ngược, thanh toán lại, hủy, đã nhận hàng, hoàn tiền, mã vận đơn), `/reviews` (chờ đánh giá / đã đánh giá, viết đánh giá kèm tối đa 5 ảnh), `/open-shop`. Backend cần `VNP_RETURN_URL=http://localhost:3001/payment/vnpay-return` |
 | `feature/seller` | 12/12 | **Đã viết**: `/seller` (việc cần xử lý, số dư, bán chạy, đơn chờ xác nhận), `/seller/products` (+ `/new` tạo biến thể theo màu × size, `/[id]` sửa thông tin / ảnh / biến thể), `/seller/shop-categories` (thêm, đổi tên, ẩn, sắp xếp, gắn sản phẩm), `/seller/orders` (+ `/[id]`), `/seller/vouchers`, `/seller/wallet`, `/seller/settings` (logo, ảnh bìa, đổi ngân hàng bằng OTP). Gọi API qua `src/lib/api/seller.ts`; khóa truy vấn trong `src/lib/seller-queries.ts` |
-| `feature/admin` | 16/12 | Toàn bộ trang admin |
+| `feature/admin` | 12/12 | **Đã viết**: `/admin` (việc cần xử lý, shop chờ duyệt, lệnh rút chờ chuyển khoản), `/admin/shops` (duyệt, từ chối, khóa, mở khóa, hồ sơ đầy đủ), `/admin/categories` (cây 3 cấp, hoa hồng), `/admin/products` (cấm, gỡ cấm, lọc theo shop), `/admin/orders` (+ `/[id]`: tiền, hoa hồng, duyệt / từ chối / gọi lại hoàn tiền), `/admin/vouchers`, `/admin/withdrawals` (đánh dấu đã chuyển khoản, từ chối), `/admin/reviews` (ẩn, hiện lại). Gọi API qua `src/lib/api/admin.ts`; khóa truy vấn trong `src/lib/admin-queries.ts` |
 | (sửa lỗi) | 17/12 | Chạy toàn luồng, sửa lỗi, cập nhật README |
 
 Mỗi nhánh xong: Vinh tạo PR, merge, `git pull` trên `main`, rồi mới tạo nhánh sau.
-
-Các link trong menu admin trỏ tới trang của nhánh `feature/admin`; hiện báo 404 là bình thường.
 
 ## 7. Thiết lập ban đầu (đã làm xong)
 

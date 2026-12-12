@@ -1,6 +1,6 @@
 "use client";
 
-// Tạo / sửa voucher shop. Quy tắc của backend:
+// Tạo / sửa voucher (shop hoặc sàn). Quy tắc của backend:
 // - Chưa bắt đầu: sửa được mọi trường.
 // - Đang diễn ra: chỉ đổi tên, tăng số lượt, lùi thời gian kết thúc.
 // - Giảm theo %: 1–100 và bắt buộc mức giảm tối đa. Thời gian chạy tối đa 180 ngày.
@@ -12,7 +12,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { errorMessage } from "@/lib/api/client";
+import { createAdminVoucher, updateAdminVoucher } from "@/lib/api/admin";
 import { createSellerVoucher, updateSellerVoucher, type SellerVoucher, type VoucherInput } from "@/lib/api/seller";
+import type { VoucherScope } from "./vouchers-manager";
+
+const API = {
+  shop: { create: createSellerVoucher, update: updateSellerVoucher, createTitle: "Tạo voucher shop" },
+  platform: { create: createAdminVoucher, update: updateAdminVoucher, createTitle: "Tạo voucher sàn" },
+} as const;
 
 const MAX_DAYS = 180;
 const DAY = 86_400_000;
@@ -38,14 +45,17 @@ type Form = {
 };
 
 export function VoucherFormDialog({
+  scope,
   voucher,
   onClose,
   onSaved,
 }: {
+  scope: VoucherScope;
   voucher?: SellerVoucher;
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const call = API[scope];
   const ongoing = voucher?.state === "ONGOING";
   const [f, setF] = useState<Form>(() => {
     if (voucher)
@@ -105,7 +115,7 @@ export function VoucherFormDialog({
     setSaving(true);
     try {
       if (ongoing) {
-        await updateSellerVoucher(voucher!.id_voucher, {
+        await call.update(voucher!.id_voucher, {
           name: f.name.trim(),
           usage_limit: Number(f.usage_limit),
           end_at: toIso(f.end_at),
@@ -122,8 +132,8 @@ export function VoucherFormDialog({
           start_at: toIso(f.start_at),
           end_at: toIso(f.end_at),
         };
-        if (voucher) await updateSellerVoucher(voucher.id_voucher, input);
-        else await createSellerVoucher(input);
+        if (voucher) await call.update(voucher.id_voucher, input);
+        else await call.create(input);
       }
       toast.success(voucher ? "Đã lưu voucher" : "Đã tạo voucher");
       onSaved();
@@ -141,7 +151,7 @@ export function VoucherFormDialog({
     <Dialog open onOpenChange={(o) => !o && !saving && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{voucher ? `Sửa voucher ${voucher.code}` : "Tạo voucher shop"}</DialogTitle>
+          <DialogTitle>{voucher ? `Sửa voucher ${voucher.code}` : call.createTitle}</DialogTitle>
         </DialogHeader>
         {ongoing && (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
@@ -175,7 +185,12 @@ export function VoucherFormDialog({
               <Input id="v-max" type="number" className={input} value={f.max_discount} disabled={locked} onChange={(e) => set({ max_discount: e.target.value })} />
             </FormField>
           )}
-          <FormField id="v-min" label="Đơn tối thiểu (₫)" error={errors.min_order_value} hint="Tính trên tiền hàng của shop">
+          <FormField
+            id="v-min"
+            label="Đơn tối thiểu (₫)"
+            error={errors.min_order_value}
+            hint={scope === "shop" ? "Tính trên tiền hàng của shop" : "Tính trên tổng tiền hàng của đơn"}
+          >
             <Input id="v-min" type="number" className={input} value={f.min_order_value} disabled={locked} onChange={(e) => set({ min_order_value: e.target.value })} />
           </FormField>
           <FormField id="v-limit" label="Tổng số lượt" required error={errors.usage_limit} hint="Mỗi người mua dùng 1 lần">

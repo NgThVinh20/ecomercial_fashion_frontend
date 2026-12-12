@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { ImagePicker } from "@/components/form/image-picker";
-import { PageHeader } from "@/components/seller/page-header";
+import { PageHeader } from "@/components/dashboard/page-header";
 import {
   ProductInfoFields,
   toAttributes,
@@ -17,7 +17,7 @@ import {
   type InfoErrors,
   type ProductInfo,
 } from "@/components/seller/product-info-fields";
-import { Section } from "@/components/seller/section";
+import { Section } from "@/components/dashboard/section";
 import { toNewSkus, validateVariants, VariantBuilder, type VariantRow } from "@/components/seller/variant-builder";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api/client";

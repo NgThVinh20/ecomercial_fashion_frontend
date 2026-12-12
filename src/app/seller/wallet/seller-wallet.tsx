@@ -7,10 +7,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { Clock, Landmark, Loader2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/order/status-badge";
-import { ConfirmDialog } from "@/components/seller/confirm-dialog";
-import { PageHeader } from "@/components/seller/page-header";
-import { Pager } from "@/components/seller/pager";
-import { StatCard } from "@/components/seller/stat-card";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { Pager } from "@/components/dashboard/pager";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { errorMessage } from "@/lib/api/client";

@@ -7,8 +7,8 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { ArrowRight, Ban, Clock, ExternalLink, EyeOff, PackageCheck, Truck, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { ItemThumb } from "@/components/order/item-thumb";
-import { PageHeader } from "@/components/seller/page-header";
-import { StatCard } from "@/components/seller/stat-card";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api/client";
 import {

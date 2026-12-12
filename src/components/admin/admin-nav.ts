@@ -1,7 +1,7 @@
-import { Banknote, FolderTree, LayoutDashboard, Package, Receipt, Store, TicketPercent } from "lucide-react";
+import { Banknote, FolderTree, LayoutDashboard, Package, Receipt, Star, Store, TicketPercent } from "lucide-react";
 import type { NavGroup } from "@/components/layout/dashboard-shell";
 
-// Menu Trang quản trị. Các trang được thêm dần ở nhánh feature/admin
+// Menu Trang quản trị
 export const ADMIN_NAV: NavGroup[] = [
   { title: "Tổng quan", items: [{ href: "/admin", label: "Bảng điều khiển", icon: LayoutDashboard }] },
   {
@@ -9,6 +9,7 @@ export const ADMIN_NAV: NavGroup[] = [
     items: [
       { href: "/admin/shops", label: "Duyệt shop", icon: Store },
       { href: "/admin/products", label: "Kiểm duyệt sản phẩm", icon: Package },
+      { href: "/admin/reviews", label: "Đánh giá", icon: Star },
     ],
   },
   {
