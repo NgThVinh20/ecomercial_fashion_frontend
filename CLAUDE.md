@@ -202,6 +202,7 @@ Không dùng ở frontend: `GET /payments/vnpay/ipn` (VNPay gọi), `POST /shipp
 - `/payment/vnpay-return`: kết quả thanh toán (mục 3.4).
 - `/orders` (tab theo trạng thái), `/orders/[id]` (đơn tổng + các đơn con, đếm ngược hạn thanh toán, thanh toán lại, hủy, đã nhận hàng, trạng thái hoàn tiền, mã vận đơn).
 - `/account`: thông tin tài khoản; mục "Mở shop" (`/open-shop`: đăng ký, xem trạng thái, sửa hồ sơ bị từ chối).
+- `/reviews`: đánh giá sản phẩm đã mua (dòng hàng của đơn con hoàn tất, mỗi dòng 1 lần, tối đa 5 ảnh, không sửa).
 
 **Người bán (`/seller`, bố cục có thanh bên):** tổng quan (số dư, đơn chờ xác nhận), `/seller/orders` (tab trạng thái; xác nhận, hủy có lý do, giao hàng), `/seller/orders/[id]`, `/seller/products` (+ `/new`, `/[id]`: ảnh, SKU, danh mục sàn cấp cuối, danh mục shop, ẩn / hiện, nổi bật, xóa), `/seller/shop-categories`, `/seller/vouchers` (+ tạo / sửa theo quy tắc sửa), `/seller/wallet` (số dư, lịch sử bút toán, rút tiền, danh sách lệnh, hủy lệnh), `/seller/settings` (sửa shop, đổi ngân hàng).
 
@@ -213,7 +214,7 @@ Không dùng ở frontend: `GET /payments/vnpay/ipn` (VNPay gọi), `POST /shipp
 |---|---|---|
 | `feature/auth` | 10–11/12 | **Đã viết** (chờ merge): cấu hình (cổng 3001, rewrites, `.env.example`), hàm gọi API + làm mới token, route handler phiên, AuthProvider, QueryProvider, Toaster, giao diện Stitch, 3 bố cục, header / footer, đăng ký (bắt buộc số điện thoại, đồng ý điều khoản), OTP, đăng nhập (ghi nhớ đăng nhập), quên / đặt lại mật khẩu, đăng xuất, chặn theo vai trò, trang tài khoản. Cần backend `feature/forgot-password` |
 | `feature/catalog` | 12/12 | **Đã viết**: trang chủ (danh mục kèm ảnh sản phẩm bán chạy nhất, voucher sàn, hàng mới về, bán chạy), `/products`, `/products/[id]` (kèm đánh giá), `/shops/[slug]`, số lượng giỏ trên header. Cần backend `feature/reviews` |
-| `feature/checkout` | 13/12 | Giỏ hàng, thanh toán, VNPay return, đơn của tôi, mở shop |
+| `feature/checkout` | 12–13/12 | **Đã viết**: `/cart` (chọn món, đổi số lượng / phân loại, xóa; "Mua ngay" chọn sẵn món vừa thêm qua `?select=`), `/checkout?items=` (người nhận, nhớ địa chỉ lần trước trên trình duyệt, voucher sàn + từng shop kiểm qua preview, COD / VNPay, Idempotency-Key một lần mỗi lần mở trang), `/payment/vnpay-return` (xác minh chữ ký, chờ IPN), `/orders` (tab trạng thái), `/orders/[id]` (đếm ngược, thanh toán lại, hủy, đã nhận hàng, hoàn tiền, mã vận đơn), `/reviews` (chờ đánh giá / đã đánh giá, viết đánh giá kèm tối đa 5 ảnh), `/open-shop`. Backend cần `VNP_RETURN_URL=http://localhost:3001/payment/vnpay-return` |
 | `feature/seller` | 14–15/12 | Toàn bộ trang người bán |
 | `feature/admin` | 16/12 | Toàn bộ trang admin |
 | (sửa lỗi) | 17/12 | Chạy toàn luồng, sửa lỗi, cập nhật README |

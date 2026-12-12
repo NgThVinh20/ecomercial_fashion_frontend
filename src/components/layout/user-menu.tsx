@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ChevronDown, LayoutDashboard, LogOut, Package, Shield, Store, User as UserIcon } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Package, Shield, Star, Store, User as UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -83,6 +83,9 @@ export function UserMenu() {
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push("/orders")}>
                 <Package /> Đơn mua
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push("/reviews")}>
+                <Star /> Đánh giá của tôi
               </DropdownMenuItem>
               {user.role === "SELLER" ? (
                 <DropdownMenuItem onClick={() => router.push("/seller")}>
