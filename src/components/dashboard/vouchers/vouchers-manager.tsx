@@ -1,22 +1,53 @@
 "use client";
 
-// Voucher của shop: danh sách theo trạng thái, tạo, sửa, kết thúc sớm, xóa voucher chưa bắt đầu.
+// Danh sách voucher theo trạng thái, tạo, sửa, kết thúc sớm, xóa voucher chưa bắt đầu.
+// Dùng chung cho voucher shop (Kênh người bán) và voucher sàn (Trang quản trị): chỉ khác API và chữ hiển thị.
 import { useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Search, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/order/status-badge";
-import { ConfirmDialog } from "@/components/seller/confirm-dialog";
-import { PageHeader } from "@/components/seller/page-header";
-import { Pager } from "@/components/seller/pager";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { Pager } from "@/components/dashboard/pager";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api/client";
+import { deleteAdminVoucher, endAdminVoucher, listAdminVouchers } from "@/lib/api/admin";
 import { deleteSellerVoucher, endSellerVoucher, listSellerVouchers, type SellerVoucher, type VoucherState } from "@/lib/api/seller";
+import { AK } from "@/lib/admin-queries";
 import { formatDateTime, formatVnd } from "@/lib/format";
 import type { Tone } from "@/lib/order-status";
 import { SK } from "@/lib/seller-queries";
 import { cn } from "@/lib/utils";
 import { VoucherFormDialog } from "./voucher-form-dialog";
+
+/** shop: voucher của một shop (người bán chịu) · platform: voucher sàn (sàn chịu) */
+export type VoucherScope = "shop" | "platform";
+
+const CONFIG = {
+  shop: {
+    key: SK.vouchers,
+    eyebrow: "Khuyến mãi",
+    title: "Voucher của shop",
+    description: "Người mua nhập mã ở bước thanh toán. Shop chịu phần giảm giá của voucher shop.",
+    createLabel: "Tạo voucher",
+    empty: "Chưa có voucher nào.",
+    list: listSellerVouchers,
+    end: endSellerVoucher,
+    remove: deleteSellerVoucher,
+  },
+  platform: {
+    key: AK.vouchers,
+    eyebrow: "Khuyến mãi",
+    title: "Voucher sàn",
+    description: "Dùng được cho mọi shop, tính trên tổng tiền hàng sau voucher shop. Sàn chịu phần giảm giá này.",
+    createLabel: "Tạo voucher sàn",
+    empty: "Chưa có voucher sàn nào.",
+    list: listAdminVouchers,
+    end: endAdminVoucher,
+    remove: deleteAdminVoucher,
+  },
+} as const;
 
 const TABS = [
   { value: undefined, label: "Tất cả" },
@@ -37,18 +68,19 @@ export function voucherValue(v: Pick<SellerVoucher, "discount_type" | "discount_
     : `Giảm ${formatVnd(v.discount_value)}`;
 }
 
-export function SellerVouchers() {
+export function VouchersManager({ scope }: { scope: VoucherScope }) {
+  const cfg = CONFIG[scope];
   const qc = useQueryClient();
   const [status, setStatus] = useState<(typeof TABS)[number]["value"]>(undefined);
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const { data, isPending, isError, refetch } = useQuery({
-    queryKey: [...SK.vouchers, status ?? "all", search, page],
-    queryFn: () => listSellerVouchers({ status, q: search || undefined, page }),
+    queryKey: [...cfg.key, status ?? "all", search, page],
+    queryFn: () => cfg.list({ status, q: search || undefined, page }),
     placeholderData: keepPreviousData,
   });
-  const refresh = () => qc.invalidateQueries({ queryKey: SK.vouchers });
+  const refresh = () => qc.invalidateQueries({ queryKey: cfg.key });
 
   const [form, setForm] = useState<{ voucher?: SellerVoucher } | null>(null);
   const [ending, setEnding] = useState<SellerVoucher | null>(null);
@@ -57,12 +89,12 @@ export function SellerVouchers() {
   return (
     <>
       <PageHeader
-        eyebrow="Khuyến mãi"
-        title="Voucher của shop"
-        description="Người mua nhập mã ở bước thanh toán. Shop chịu phần giảm giá của voucher shop."
+        eyebrow={cfg.eyebrow}
+        title={cfg.title}
+        description={cfg.description}
         actions={
           <Button onClick={() => setForm({})}>
-            <Plus className="size-4" /> Tạo voucher
+            <Plus className="size-4" /> {cfg.createLabel}
           </Button>
         }
       />
@@ -126,7 +158,7 @@ export function SellerVouchers() {
             ) : data.data.length === 0 ? (
               <tr>
                 <td colSpan={7} className="p-10 text-center text-muted-foreground">
-                  Chưa có voucher nào.
+                  {cfg.empty}
                 </td>
               </tr>
             ) : (
@@ -175,7 +207,7 @@ export function SellerVouchers() {
       </div>
       {data && <Pager page={page} totalPages={data.meta.total_pages} onPage={setPage} />}
 
-      {form && <VoucherFormDialog voucher={form.voucher} onClose={() => setForm(null)} onSaved={refresh} />}
+      {form && <VoucherFormDialog scope={scope} voucher={form.voucher} onClose={() => setForm(null)} onSaved={refresh} />}
       <ConfirmDialog
         open={!!ending}
         onOpenChange={(o) => !o && setEnding(null)}
@@ -185,7 +217,7 @@ export function SellerVouchers() {
         destructive
         onConfirm={async () => {
           try {
-            await endSellerVoucher(ending!.id_voucher);
+            await cfg.end(ending!.id_voucher);
             toast.success("Đã kết thúc voucher");
             refresh();
           } catch (err) {
@@ -202,7 +234,7 @@ export function SellerVouchers() {
         destructive
         onConfirm={async () => {
           try {
-            await deleteSellerVoucher(deleting!.id_voucher);
+            await cfg.remove(deleting!.id_voucher);
             toast.success("Đã xóa voucher");
             refresh();
           } catch (err) {

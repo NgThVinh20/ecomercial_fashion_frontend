@@ -9,7 +9,7 @@ import { ArrowLeft, ArrowRight, ExternalLink, Eye, EyeOff, Loader2, X } from "lu
 import { toast } from "sonner";
 import { ImagePicker } from "@/components/form/image-picker";
 import { StatusBadge } from "@/components/order/status-badge";
-import { PageHeader } from "@/components/seller/page-header";
+import { PageHeader } from "@/components/dashboard/page-header";
 import {
   ProductInfoFields,
   toAttributes,
@@ -17,7 +17,7 @@ import {
   type InfoErrors,
   type ProductInfo,
 } from "@/components/seller/product-info-fields";
-import { Section } from "@/components/seller/section";
+import { Section } from "@/components/dashboard/section";
 import { SkuTable } from "@/components/seller/sku-table";
 import { Button } from "@/components/ui/button";
 import { ApiError, errorMessage } from "@/lib/api/client";

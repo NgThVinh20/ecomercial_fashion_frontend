@@ -9,9 +9,9 @@ import { Eye, EyeOff, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ItemThumb } from "@/components/order/item-thumb";
 import { StatusBadge } from "@/components/order/status-badge";
-import { ConfirmDialog } from "@/components/seller/confirm-dialog";
-import { PageHeader } from "@/components/seller/page-header";
-import { Pager } from "@/components/seller/pager";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { Pager } from "@/components/dashboard/pager";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api/client";
 import {

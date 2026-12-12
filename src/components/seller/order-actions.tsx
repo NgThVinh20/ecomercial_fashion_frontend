@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, PackageCheck, Truck } from "lucide-react";
 import { toast } from "sonner";
-import { ConfirmDialog } from "@/components/seller/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api/client";
 import { cancelSellerOrder, confirmSellerOrder, shipSellerOrder, type SellerSubOrder } from "@/lib/api/seller";

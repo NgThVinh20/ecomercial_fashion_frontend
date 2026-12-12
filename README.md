@@ -55,7 +55,7 @@ src/
 │   │   ├── reviews/             Đánh giá sản phẩm đã mua
 │   │   └── open-shop/           Đăng ký mở shop
 │   ├── seller/                  Kênh người bán: tổng quan, sản phẩm, danh mục shop, đơn, voucher, ví, hồ sơ shop
-│   ├── admin/                   Trang quản trị
+│   ├── admin/                   Trang quản trị: duyệt shop, danh mục sàn, kiểm duyệt sản phẩm, đơn và hoàn tiền, voucher sàn, rút tiền, đánh giá
 │   └── api/session/             Route handler giữ refresh token trong cookie
 ├── components/
 │   ├── ui/                      Thành phần shadcn/ui
@@ -65,6 +65,7 @@ src/
 │   ├── product/                 Chọn biến thể + thêm giỏ, đánh giá sản phẩm
 │   ├── order/                   Nhãn trạng thái, ảnh món hàng
 │   ├── seller/                  Khung trang người bán: tiêu đề, ô số liệu, form sản phẩm, bảng biến thể, nút xử lý đơn
+│   ├── dashboard/               Dùng chung cho hai trang quản lý: tiêu đề, ô số liệu, phân trang, hộp xác nhận, thanh lọc, quản lý voucher
 │   ├── auth/, form/, admin/
 ├── hooks/                       use-cart, use-countdown, use-now
 └── lib/

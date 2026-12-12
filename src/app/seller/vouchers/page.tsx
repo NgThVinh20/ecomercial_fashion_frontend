@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SellerVouchers } from "./seller-vouchers";
+import { VouchersManager } from "@/components/dashboard/vouchers/vouchers-manager";
 
 export const metadata: Metadata = { title: "Voucher của shop" };
 
@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: "Voucher của shop" };
 export const instant = false;
 
 export default function SellerVouchersPage() {
-  return <SellerVouchers />;
+  return <VouchersManager scope="shop" />;
 }
