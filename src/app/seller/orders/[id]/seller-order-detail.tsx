@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, MapPin, Truck } from "lucide-react";
 import { ItemThumb } from "@/components/order/item-thumb";
+import { ShippingInfoBlock } from "@/components/order/shipping-info";
 import { StatusBadge } from "@/components/order/status-badge";
 import { OrderActions } from "@/components/seller/order-actions";
 import { Button } from "@/components/ui/button";
@@ -142,10 +143,16 @@ export function SellerOrderDetail({ id }: { id: number }) {
             </p>
             <p className="text-muted-foreground">{o.order.shipping_address}</p>
             {o.order.note && <p className="rounded-lg bg-surface-low p-2 text-xs">Ghi chú: {o.order.note}</p>}
-            {o.tracking_code && (
-              <p className="flex items-center gap-2 pt-1">
-                <Truck className="size-4 text-primary" /> Mã vận đơn: <b>{o.tracking_code}</b>
-              </p>
+            {o.shipping_method_name ? (
+              <div className="pt-2">
+                <ShippingInfoBlock info={o} pickup={o} tracking={o.tracking_code} status={o.status} shippedAt={o.shipped_at} />
+              </div>
+            ) : (
+              o.tracking_code && (
+                <p className="flex items-center gap-2 pt-1">
+                  <Truck className="size-4 text-primary" /> Mã vận đơn: <b>{o.tracking_code}</b>
+                </p>
+              )
             )}
           </section>
 

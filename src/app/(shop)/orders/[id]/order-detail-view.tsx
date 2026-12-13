@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2, Clock, CreditCard, Loader2, MapPin, Star, Store, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { ItemThumb } from "@/components/order/item-thumb";
+import { ShippingInfoBlock } from "@/components/order/shipping-info";
 import { StatusBadge } from "@/components/order/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -199,7 +200,8 @@ const TIMELINE: { key: keyof SubOrder; label: string }[] = [
 function SubOrderCard({ sub, paid, onChanged }: { sub: SubOrder; paid: boolean; onChanged: (o: OrderDetail) => void }) {
   const st = SUB_ORDER_STATUS[sub.status];
   const refund = sub.refund_status !== "NONE" ? REFUND_STATUS[sub.refund_status] : null;
-  const canCancel = sub.status === "PENDING_PAYMENT" || sub.status === "PENDING";
+  // Hủy được khi chưa giao cho đơn vị vận chuyển: chờ thanh toán, chờ xác nhận, đã xác nhận
+  const canCancel = sub.status === "PENDING_PAYMENT" || sub.status === "PENDING" || sub.status === "CONFIRMED";
   const [cancelOpen, setCancelOpen] = useState(false);
   const [completeOpen, setCompleteOpen] = useState(false);
 
@@ -243,10 +245,14 @@ function SubOrderCard({ sub, paid, onChanged }: { sub: SubOrder; paid: boolean; 
       )}
 
       <div className="space-y-2 px-5 pt-3 text-sm">
-        {sub.tracking_code && (
-          <p className="flex items-center gap-2">
-            <Truck className="size-4 text-primary" /> Mã vận đơn: <b>{sub.tracking_code}</b>
-          </p>
+        {sub.shipping_method_name ? (
+          <ShippingInfoBlock info={sub} tracking={sub.tracking_code} status={sub.status} shippedAt={sub.shipped_at} />
+        ) : (
+          sub.tracking_code && (
+            <p className="flex items-center gap-2">
+              <Truck className="size-4 text-primary" /> Mã vận đơn: <b>{sub.tracking_code}</b>
+            </p>
+          )
         )}
         {sub.status === "CANCELLED" && (
           <p className="rounded-lg bg-muted px-3 py-2 text-muted-foreground">
@@ -321,7 +327,7 @@ function SubOrderCard({ sub, paid, onChanged }: { sub: SubOrder; paid: boolean; 
         open={cancelOpen}
         onOpenChange={setCancelOpen}
         sub={sub}
-        reasonRequired={paid && sub.status === "PENDING"}
+        reasonRequired={paid && (sub.status === "PENDING" || sub.status === "CONFIRMED")}
         onDone={onChanged}
       />
       <Dialog open={completeOpen} onOpenChange={setCompleteOpen}>

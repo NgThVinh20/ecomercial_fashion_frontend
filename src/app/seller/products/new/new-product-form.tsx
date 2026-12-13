@@ -11,7 +11,9 @@ import { toast } from "sonner";
 import { ImagePicker } from "@/components/form/image-picker";
 import { PageHeader } from "@/components/dashboard/page-header";
 import {
+  DEFAULT_SHIPPING,
   ProductInfoFields,
+  toShipping,
   toAttributes,
   validateInfo,
   type InfoErrors,
@@ -26,7 +28,7 @@ import { SK } from "@/lib/seller-queries";
 
 const MAX_IMAGES = 9;
 
-const EMPTY_INFO: ProductInfo = { product_name: "", description: "", attributes: [{ key: "Chất liệu", value: "" }] };
+const EMPTY_INFO: ProductInfo = { product_name: "", description: "", attributes: [{ key: "Chất liệu", value: "" }], ...DEFAULT_SHIPPING };
 
 export function NewProductForm() {
   const router = useRouter();
@@ -57,6 +59,7 @@ export function NewProductForm() {
         id_category: info.id_category!,
         description: info.description.trim() || undefined,
         attributes: toAttributes(info.attributes),
+        ...toShipping(info),
         skus: toNewSkus(rows),
         images,
       });

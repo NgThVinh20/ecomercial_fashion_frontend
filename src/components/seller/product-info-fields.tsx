@@ -8,6 +8,7 @@ import { CategoryPicker } from "@/components/seller/category-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { GOODS_TYPE, GOODS_TYPE_HINT, type GoodsType } from "@/lib/api/shipping";
 
 export const MAX_ATTRIBUTES = 20;
 
@@ -16,9 +17,26 @@ export type ProductInfo = {
   id_category?: number;
   description: string;
   attributes: { key: string; value: string }[];
+  // Đóng gói để tính phí vận chuyển (nhập dạng chuỗi trong form)
+  weight_g: string;
+  length_cm: string;
+  width_cm: string;
+  height_cm: string;
+  goods_type: GoodsType;
 };
 
-export type InfoErrors = Partial<Record<"product_name" | "id_category" | "attributes", string>>;
+export const DEFAULT_SHIPPING = { weight_g: "300", length_cm: "25", width_cm: "20", height_cm: "3", goods_type: "NORMAL" as GoodsType };
+
+export type InfoErrors = Partial<Record<"product_name" | "id_category" | "attributes" | "weight_g" | "length_cm" | "width_cm" | "height_cm", string>>;
+
+/** Chuỗi trong form → số gửi lên server */
+export const toShipping = (v: ProductInfo) => ({
+  weight_g: Number(v.weight_g),
+  length_cm: Number(v.length_cm),
+  width_cm: Number(v.width_cm),
+  height_cm: Number(v.height_cm),
+  goods_type: v.goods_type,
+});
 
 export function validateInfo(v: ProductInfo): InfoErrors {
   const e: InfoErrors = {};
@@ -29,6 +47,11 @@ export function validateInfo(v: ProductInfo): InfoErrors {
   const filled = v.attributes.filter((a) => a.key.trim() || a.value.trim());
   if (filled.some((a) => !a.key.trim() || !a.value.trim())) e.attributes = "Mỗi thông số cần đủ tên và giá trị";
   else if (new Set(filled.map((a) => a.key.trim().toLowerCase())).size !== filled.length) e.attributes = "Tên thông số bị trùng";
+  const int = (s: string, min: number, max: number) => /^\d+$/.test(s.trim()) && Number(s) >= min && Number(s) <= max;
+  if (!int(v.weight_g, 1, 30000)) e.weight_g = "Cân nặng từ 1 đến 30000 gram";
+  if (!int(v.length_cm, 1, 150)) e.length_cm = "Dài từ 1 đến 150 cm";
+  if (!int(v.width_cm, 1, 150)) e.width_cm = "Rộng từ 1 đến 150 cm";
+  if (!int(v.height_cm, 1, 150)) e.height_cm = "Cao từ 1 đến 150 cm";
   return e;
 }
 
@@ -119,6 +142,41 @@ export function ProductInfoFields({
             <Plus className="size-4" /> Thêm thông số
           </Button>
         )}
+      </div>
+
+      <div className="space-y-3 border-t border-border/60 pt-4">
+        <div>
+          <p className="text-xs font-semibold">Thông tin vận chuyển (đóng gói 1 sản phẩm)</p>
+          <p className="text-xs text-muted-foreground">Dùng để tính phí vận chuyển theo cân nặng, kích thước và loại hàng của kiện.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <FormField id="weight_g" label="Cân nặng (gram)" required error={errors.weight_g}>
+            <Input id="weight_g" className={FILLED_INPUT} inputMode="numeric" value={value.weight_g} onChange={(e) => set({ weight_g: e.target.value })} aria-invalid={!!errors.weight_g} />
+          </FormField>
+          <FormField id="length_cm" label="Dài (cm)" required error={errors.length_cm}>
+            <Input id="length_cm" className={FILLED_INPUT} inputMode="numeric" value={value.length_cm} onChange={(e) => set({ length_cm: e.target.value })} aria-invalid={!!errors.length_cm} />
+          </FormField>
+          <FormField id="width_cm" label="Rộng (cm)" required error={errors.width_cm}>
+            <Input id="width_cm" className={FILLED_INPUT} inputMode="numeric" value={value.width_cm} onChange={(e) => set({ width_cm: e.target.value })} aria-invalid={!!errors.width_cm} />
+          </FormField>
+          <FormField id="height_cm" label="Cao (cm)" required error={errors.height_cm}>
+            <Input id="height_cm" className={FILLED_INPUT} inputMode="numeric" value={value.height_cm} onChange={(e) => set({ height_cm: e.target.value })} aria-invalid={!!errors.height_cm} />
+          </FormField>
+        </div>
+        <FormField id="goods_type" label="Loại hàng" hint={GOODS_TYPE_HINT[value.goods_type]}>
+          <select
+            id="goods_type"
+            className={`${FILLED_INPUT} w-full border sm:w-72`}
+            value={value.goods_type}
+            onChange={(e) => set({ goods_type: e.target.value as GoodsType })}
+          >
+            {(Object.keys(GOODS_TYPE) as GoodsType[]).map((t) => (
+              <option key={t} value={t}>
+                {GOODS_TYPE[t]}
+              </option>
+            ))}
+          </select>
+        </FormField>
       </div>
     </div>
   );

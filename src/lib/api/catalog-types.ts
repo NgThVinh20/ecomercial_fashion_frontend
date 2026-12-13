@@ -80,6 +80,18 @@ export type ShopProfile = ShopLite & {
   stats: { product_count: number; total_sold: number; rating_avg: number; rating_count: number };
 };
 
+/** Thẻ shop trong kết quả tìm shop (GET /shops) */
+export type ShopCard = {
+  id_shop: number;
+  shop_name: string;
+  slug: string;
+  description: string | null;
+  logo_url: string | null;
+  province: string | null;
+  created_at: string;
+  stats: { product_count: number; total_sold: number; rating_avg: number; rating_count: number };
+};
+
 export type ShopCategory = { id_shop_category: number; name: string; product_count: number };
 
 export type Review = {

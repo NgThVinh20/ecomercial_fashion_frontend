@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CreditCard, Loader2, MapPin, Store, Truck } from "lucide-react";
+import { Box, CreditCard, Loader2, MapPin, Store, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { FormField } from "@/components/form/form-field";
 import { FILLED_INPUT } from "@/components/form/inputs";
@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CART_KEY } from "@/lib/api/cart";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import { createOrder, createVnpayPayment, previewOrder, type OrderPreview } from "@/lib/api/orders";
+import { formatEta, formatWeight, GOODS_TYPE } from "@/lib/api/shipping";
 import { useAuth } from "@/lib/auth/auth-context";
 import { formatVnd } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -66,10 +67,12 @@ function Checkout({ ids }: { ids: number[] }) {
     () => [codes.platform, ...Object.values(codes.shops)].filter((c): c is string => !!c).sort(),
     [codes],
   );
-  const previewKey = (list: string[]) => ["order-preview", ids, list] as const;
+  // Phương thức vận chuyển khách chọn (undefined = mặc định của sàn)
+  const [methodId, setMethodId] = useState<number | undefined>(undefined);
+  const previewKey = (list: string[], mid = methodId) => ["order-preview", ids, list, mid ?? null] as const;
   const preview = useQuery({
     queryKey: previewKey(codeList),
-    queryFn: () => previewOrder(ids, codeList),
+    queryFn: () => previewOrder(ids, codeList, methodId),
     placeholderData: keepPreviousData,
     retry: false,
   });
@@ -78,7 +81,7 @@ function Checkout({ ids }: { ids: number[] }) {
   const tryCodes = async (next: typeof codes) => {
     const list = [next.platform, ...Object.values(next.shops)].filter((c): c is string => !!c).sort();
     try {
-      const data = await previewOrder(ids, list);
+      const data = await previewOrder(ids, list, methodId);
       qc.setQueryData(previewKey(list), data);
       setCodes(next);
       return true;
@@ -116,6 +119,7 @@ function Checkout({ ids }: { ids: number[] }) {
         {
           cart_item_ids: ids,
           voucher_codes: codeList,
+          id_shipping_method: (preview.data as OrderPreview | undefined)?.selected_shipping_method ?? undefined,
           receiver_name: values.receiver_name,
           receiver_phone: values.receiver_phone,
           shipping_address: values.shipping_address,
@@ -249,6 +253,20 @@ function Checkout({ ids }: { ids: number[] }) {
                     setCodes({ ...codes, shops });
                   }}
                 />
+                {g.shipping.parcel && (
+                  <p className="flex items-start gap-2 rounded-lg bg-card px-3 py-2 text-xs text-muted-foreground">
+                    <Box className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                    <span>
+                      {g.shipping.method?.name ?? "Giao hàng"}
+                      {g.shipping.method?.est_days_min != null && ` · dự kiến ${formatEta(g.shipping.method.est_days_min, g.shipping.method.est_days_max)}`}
+                      {" · "}kiện {formatWeight(g.shipping.parcel.weight_g)}
+                      {g.shipping.parcel.chargeable_g > g.shipping.parcel.weight_g && `, tính phí ${formatWeight(g.shipping.parcel.chargeable_g)}`}
+                      {g.shipping.parcel.goods_type !== "NORMAL" && ` · ${GOODS_TYPE[g.shipping.parcel.goods_type]}`}
+                      <br />
+                      Lấy hàng tại: {g.shipping.pickup_address}
+                    </span>
+                  </p>
+                )}
                 <Row label="Tiền hàng" value={formatVnd(g.items_total)} />
                 <Row label="Phí vận chuyển" value={formatVnd(g.shipping_fee)} />
                 {Number(g.shop_discount) > 0 && <Row label="Voucher shop" value={`-${formatVnd(g.shop_discount)}`} accent />}
@@ -271,6 +289,46 @@ function Checkout({ ids }: { ids: number[] }) {
               onRemove={() => setCodes({ ...codes, platform: undefined })}
             />
           </div>
+
+          {p.shipping_methods.length > 0 && (
+            <div className="space-y-2" role="radiogroup" aria-label="Phương thức vận chuyển">
+              <h2 className="text-lg font-medium">Phương thức vận chuyển</h2>
+              {p.shipping_methods.map((m) => {
+                const checked = p.selected_shipping_method === m.id_shipping_method;
+                return (
+                  <label
+                    key={m.id_shipping_method}
+                    className={cn(
+                      "flex items-start gap-3 rounded-lg border p-3 text-sm transition-colors",
+                      m.available ? "cursor-pointer" : "cursor-not-allowed opacity-60",
+                      checked ? "border-primary bg-brand-soft" : m.available && "hover:border-primary/50",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="shipping_method"
+                      className="mt-1 accent-[var(--primary)]"
+                      checked={checked}
+                      disabled={!m.available}
+                      onChange={() => setMethodId(m.id_shipping_method)}
+                    />
+                    <Truck className="mt-0.5 size-4 text-primary" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="font-medium">{m.name}</span>
+                        <span className="font-semibold">{m.fee_total !== null ? formatVnd(m.fee_total) : "—"}</span>
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        Dự kiến {formatEta(m.est_days_min, m.est_days_max)}
+                        {m.description && ` · ${m.description}`}
+                      </span>
+                      {!m.available && m.reason && <span className="block text-xs text-destructive">{m.reason}</span>}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
 
           <div className="space-y-2" role="radiogroup" aria-label="Phương thức thanh toán">
             <h2 className="text-lg font-medium">Phương thức thanh toán</h2>

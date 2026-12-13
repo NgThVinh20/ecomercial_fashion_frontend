@@ -21,6 +21,7 @@ import { formatDate } from "@/lib/format";
 import { checkImage, IMAGE_TYPES } from "@/lib/images";
 import { SK } from "@/lib/seller-queries";
 import { BankDialog } from "./bank-dialog";
+import { PickupCard } from "./pickup-card";
 
 export function ShopSettings() {
   const q = useQuery({ queryKey: SK.shop, queryFn: getSellerShop });
@@ -159,7 +160,7 @@ function SettingsForm({ shop }: { shop: SellerShop }) {
           <FormField id="phone_number" label="Số điện thoại" required>
             <Input id="phone_number" className={FILLED_INPUT} inputMode="tel" value={f.phone_number} onChange={(e) => setF({ ...f, phone_number: e.target.value })} />
           </FormField>
-          <FormField id="address" label="Địa chỉ lấy hàng" required className="sm:col-span-2">
+          <FormField id="address" label="Địa chỉ shop" required className="sm:col-span-2">
             <Input id="address" className={FILLED_INPUT} value={f.address} maxLength={255} onChange={(e) => setF({ ...f, address: e.target.value })} />
           </FormField>
           <FormField id="province" label="Tỉnh/thành phố" required hint="Khách lọc sản phẩm theo nơi shop ở" className="sm:col-span-2">
@@ -180,6 +181,8 @@ function SettingsForm({ shop }: { shop: SellerShop }) {
           </FormField>
         </div>
       </Section>
+
+      <PickupCard key={`${shop.pickup_address}|${shop.pickup_phone}|${shop.pickup_province}`} shop={shop} />
 
       <Section
         title="Tài khoản nhận tiền"

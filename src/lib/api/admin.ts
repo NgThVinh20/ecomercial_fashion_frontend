@@ -2,6 +2,7 @@
 import { api, apiBlob, apiRaw, type Paginated } from "@/lib/api/client";
 import type { Money } from "@/lib/api/catalog-types";
 import type { OrderItem, PaymentMethod, PaymentStatus, RefundStatus, SubOrderStatus } from "@/lib/api/orders";
+import type { PickupInfo, ShippingInfo } from "@/lib/api/shipping";
 import type { ProductStatus, SellerVoucher, VoucherInput, WithdrawalStatus } from "@/lib/api/seller";
 
 // ---------------- Shop ----------------
@@ -172,7 +173,8 @@ export type AdminOrder = {
   user: BuyerLite;
   platform_voucher: { code: string; name: string } | null;
   payments: AdminPayment[];
-  sub_orders: (AdminSubOrderRow & {
+  sub_orders: (AdminSubOrderRow & ShippingInfo & PickupInfo & {
+    shipped_at: string | null;
     shop_voucher: { code: string; name: string } | null;
     items: (OrderItem & { commission_rate: Money; commission_amount: Money })[];
     refunds: RefundLog[];

@@ -4,7 +4,8 @@ import { ChevronRight, MapPin, SlidersHorizontal, Star, X } from "lucide-react";
 import { ProductGrid } from "@/components/catalog/product-card";
 import { UrlPagination } from "@/components/catalog/url-pagination";
 import { Button } from "@/components/ui/button";
-import type { CategoryNode, PageMeta, ProductListItem, ProvinceCount } from "@/lib/api/catalog-types";
+import { ShopCardLink } from "@/components/catalog/shop-card";
+import type { CategoryNode, PageMeta, ProductListItem, ProvinceCount, ShopCard } from "@/lib/api/catalog-types";
 import { hrefWith, readFilters, SORTS, type ProductFilters } from "@/lib/catalog-params";
 import { formatVnd } from "@/lib/format";
 import { tryGetPublic } from "@/lib/server/public-api";
@@ -25,9 +26,13 @@ function findPath(nodes: CategoryNode[], id: number, path: CategoryNode[] = []):
 
 export async function ProductListing({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const filters = readFilters(await searchParams);
-  const [tree, provinceRes, result] = await Promise.all([
+  const [tree, provinceRes, shopRes, result] = await Promise.all([
     tryGetPublic<{ data: CategoryNode[] }>("/categories"),
     tryGetPublic<{ data: ProvinceCount[] }>("/shops/provinces"),
+    // Tìm từ khóa thì gợi ý luôn các shop trùng tên
+    filters.q
+      ? tryGetPublic<{ data: ShopCard[]; meta: PageMeta }>("/shops", { q: filters.q, province: filters.province, limit: 3 })
+      : Promise.resolve(null),
     tryGetPublic<{ data: ProductListItem[]; meta: PageMeta }>("/products", { ...filters, limit: LIMIT }),
   ]);
   const categories = tree?.data ?? [];
@@ -94,6 +99,25 @@ export async function ProductListing({ searchParams }: { searchParams: Promise<R
           </div>
 
           <ActiveFilters filters={filters} categoryName={current?.category_name} />
+
+          {shopRes && shopRes.data.length > 0 && (
+            <section aria-label="Shop phù hợp" className="rounded-xl bg-card p-4 shadow-sm">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold">Shop phù hợp với “{filters.q}”</h2>
+                <Link
+                  href={`/shops?q=${encodeURIComponent(filters.q!)}`}
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  {shopRes.meta.total > shopRes.data.length ? `Xem tất cả ${shopRes.meta.total} shop` : "Xem trang shop"}
+                </Link>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {shopRes.data.map((s) => (
+                  <ShopCardLink key={s.id_shop} shop={s} compact />
+                ))}
+              </div>
+            </section>
+          )}
 
           {result && result.data.length > 0 ? (
             <>

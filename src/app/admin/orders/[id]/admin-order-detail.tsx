@@ -9,6 +9,7 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { ItemThumb } from "@/components/order/item-thumb";
+import { ShippingInfoBlock } from "@/components/order/shipping-info";
 import { StatusBadge } from "@/components/order/status-badge";
 import { Button } from "@/components/ui/button";
 import { approveRefund, getAdminOrder, rejectRefund, retryRefund, type AdminOrder } from "@/lib/api/admin";
@@ -192,6 +193,12 @@ export function AdminOrderDetail({ id }: { id: number }) {
                 {s.tracking_code && <Money label="Mã vận đơn" value={s.tracking_code} muted />}
               </div>
             </div>
+
+            {s.shipping_method_name && (
+              <div className="mt-3 border-t border-border/60 pt-3">
+                <ShippingInfoBlock info={s} pickup={s} tracking={s.tracking_code} status={s.status} shippedAt={s.shipped_at} />
+              </div>
+            )}
 
             {s.refunds.length > 0 && (
               <div className="mt-3 border-t border-border/60 pt-3">

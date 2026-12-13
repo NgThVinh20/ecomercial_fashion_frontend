@@ -2,6 +2,7 @@
 import { api, apiRaw, type Paginated } from "@/lib/api/client";
 import type { Money } from "@/lib/api/catalog-types";
 import type { OrderItem, PaymentMethod, PaymentStatus, RefundStatus, SubOrderStatus } from "@/lib/api/orders";
+import type { GoodsType, PickupInfo, ShippingInfo } from "@/lib/api/shipping";
 
 // ---------------- Shop ----------------
 export type SellerShop = {
@@ -21,6 +22,11 @@ export type SellerShop = {
   name_updated_at: string | null;
   logo_url: string | null;
   cover_url: string | null;
+  pickup_contact_name: string | null;
+  pickup_phone: string | null;
+  pickup_address: string | null;
+  pickup_province: string | null;
+  pickup_note: string | null;
   pending_balance: Money;
   available_balance: Money;
   created_at: string;
@@ -40,6 +46,17 @@ export function updateSellerShop(
   if (images.cover) form.append("cover", images.cover);
   return api<SellerShop>("/seller/shop", { method: "PATCH", body: form });
 }
+
+export type PickupInput = {
+  pickup_contact_name: string;
+  pickup_phone: string;
+  pickup_address: string;
+  pickup_province: string;
+  pickup_note?: string | null;
+};
+
+/** Địa chỉ lấy hàng: nơi đơn vị vận chuyển đến lấy (áp dụng cho các đơn đặt từ lúc lưu) */
+export const updatePickup = (input: PickupInput) => api<SellerShop>("/seller/shop/pickup", { method: "PATCH", body: input });
 
 export const sendBankOtp = () =>
   api<{ message: string; expires_in?: number; resend_after?: number }>("/seller/shop/bank/otp", { method: "POST" });
@@ -92,6 +109,11 @@ export type SellerProduct = {
   is_featured: boolean;
   featured_order: number | null;
   sold_count: number;
+  weight_g: number;
+  length_cm: number;
+  width_cm: number;
+  height_cm: number;
+  goods_type: GoodsType;
   category: { id_category: number; category_name: string };
   skus: SellerSku[];
 };
@@ -103,7 +125,9 @@ export const getSellerProduct = (id: number) => api<SellerProduct>(`/seller/prod
 
 export type NewSku = { sku_code: string; size: string; color: string; price: number; stock: number };
 
-export function createProduct(input: {
+export type ProductShipping = { weight_g: number; length_cm: number; width_cm: number; height_cm: number; goods_type: GoodsType };
+
+export function createProduct(input: ProductShipping & {
   product_name: string;
   id_category: number;
   description?: string;
@@ -116,15 +140,22 @@ export function createProduct(input: {
   form.append("id_category", String(input.id_category));
   if (input.description) form.append("description", input.description);
   if (input.attributes && Object.keys(input.attributes).length) form.append("attributes", JSON.stringify(input.attributes));
+  appendShipping(form, input);
   form.append("skus", JSON.stringify(input.skus));
   input.images.forEach((f) => form.append("images", f));
   return api<SellerProduct>("/seller/products", { method: "POST", body: form });
 }
 
+function appendShipping(form: FormData, s: Partial<ProductShipping>) {
+  (["weight_g", "length_cm", "width_cm", "height_cm", "goods_type"] as const).forEach((k) => {
+    if (s[k] !== undefined) form.append(k, String(s[k]));
+  });
+}
+
 /** Sửa sản phẩm: keep_images = ảnh cũ giữ lại (theo thứ tự), images = ảnh mới thêm vào cuối */
 export function updateProduct(
   id: number,
-  input: {
+  input: Partial<ProductShipping> & {
     product_name?: string;
     id_category?: number;
     description?: string;
@@ -138,6 +169,7 @@ export function updateProduct(
   if (input.id_category !== undefined) form.append("id_category", String(input.id_category));
   if (input.description !== undefined) form.append("description", input.description);
   if (input.attributes !== undefined) form.append("attributes", JSON.stringify(input.attributes));
+  appendShipping(form, input);
   if (input.keep_images !== undefined) form.append("keep_images", JSON.stringify(input.keep_images));
   input.images?.forEach((f) => form.append("images", f));
   return api<SellerProduct>(`/seller/products/${id}`, { method: "PATCH", body: form });
@@ -205,7 +237,7 @@ export const removeShopCategoryProducts = (id: number, product_ids: number[]) =>
 // ---------------- Đơn hàng ----------------
 export type MoneyStatus = "NOT_YET" | "PENDING" | "AVAILABLE" | "NONE";
 
-export type SellerSubOrder = {
+export type SellerSubOrder = ShippingInfo & PickupInfo & {
   id_sub_order: number;
   sub_order_code: string;
   status: SubOrderStatus;

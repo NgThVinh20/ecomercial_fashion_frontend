@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/products?sort=newest", label: "Hàng mới về" },
   { href: "/products?sort=best_selling", label: "Bán chạy" },
   { href: "/products", label: "Tất cả sản phẩm" },
+  { href: "/shops", label: "Cửa hàng" },
 ];
 
 export function MainNav() {

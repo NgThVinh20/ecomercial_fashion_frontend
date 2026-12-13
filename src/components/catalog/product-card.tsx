@@ -1,19 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { io } from "next/cache";
 import { ImageOff, Star } from "lucide-react";
+import { NewBadge } from "@/components/catalog/new-badge";
 import type { ProductListItem } from "@/lib/api/catalog-types";
 import { formatCount, formatRating, formatVnd } from "@/lib/format";
 
-const NEW_DAYS = 7;
-
-/** Giờ hiện tại (ms). Chỉ gọi sau `await io()` để Next.js không đưa giá trị này vào phần prerender. */
-const currentTime = () => Date.now();
-
 // Thẻ sản phẩm trong lưới (theo Stitch: ảnh dọc 3:4, tên shop, tên, giá, đánh giá, lượt bán)
-export function ProductCard({ product, now }: { product: ProductListItem; now: number }) {
-  // Badge "Mới": đăng trong 7 ngày gần đây
-  const isNew = now - new Date(product.created_at).getTime() < NEW_DAYS * 86_400_000;
+export function ProductCard({ product }: { product: ProductListItem }) {
   const rating = Number(product.rating_avg);
 
   return (
@@ -34,11 +27,7 @@ export function ProductCard({ product, now }: { product: ProductListItem; now: n
           <ImageOff className="absolute inset-0 m-auto size-8 text-muted-foreground" />
         )}
         <div className="absolute top-2.5 left-2.5 flex flex-col gap-1">
-          {isNew && (
-            <span className="rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-primary-foreground uppercase">
-              Mới
-            </span>
-          )}
+          <NewBadge createdAt={product.created_at} />
           {product.is_featured && (
             <span className="rounded-full bg-background/90 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase">
               Nổi bật
@@ -67,14 +56,11 @@ export function ProductCard({ product, now }: { product: ProductListItem; now: n
   );
 }
 
-export async function ProductGrid({ products, className }: { products: ProductListItem[]; className?: string }) {
-  // Cache Components: đọc giờ hiện tại phải sau io(), nếu không Next.js báo lỗi blocking-prerender-current-time
-  await io();
-  const now = currentTime();
+export function ProductGrid({ products, className }: { products: ProductListItem[]; className?: string }) {
   return (
     <div className={className ?? "grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4"}>
       {products.map((p) => (
-        <ProductCard key={p.id_product} product={p} now={now} />
+        <ProductCard key={p.id_product} product={p} />
       ))}
     </div>
   );

@@ -1,6 +1,7 @@
 // API đặt hàng, đơn của tôi, thanh toán VNPay (người mua)
 import { api, apiRaw, type Paginated } from "@/lib/api/client";
 import type { Money } from "@/lib/api/catalog-types";
+import type { GoodsType, ShippingInfo } from "@/lib/api/shipping";
 
 export type SubOrderStatus =
   | "PENDING_PAYMENT"
@@ -33,18 +34,46 @@ export type PreviewItem = {
   line_total: Money;
 };
 
+export type ShippingOption = {
+  id_shipping_method: number;
+  code: string;
+  name: string;
+  description: string | null;
+  est_days_min: number;
+  est_days_max: number;
+  is_default: boolean;
+  fee_total: Money | null;
+  available: boolean;
+  reason: string | null;
+};
+
 export type OrderPreview = {
   shops: {
     shop: ShopLite;
     items: PreviewItem[];
     items_total: Money;
     shipping_fee: Money;
+    shipping: {
+      method: { id_shipping_method: number | null; name: string; est_days_min: number | null; est_days_max: number | null } | null;
+      pickup_address: string;
+      parcel: {
+        weight_g: number;
+        chargeable_g: number;
+        length_cm: number;
+        width_cm: number;
+        height_cm: number;
+        goods_type: GoodsType;
+      } | null;
+    };
     shop_voucher: (VoucherBrief & { id_voucher: number }) | null;
     shop_discount: Money;
     platform_discount: Money;
     total: Money;
   }[];
   platform_voucher: (VoucherBrief & { id_voucher: number }) | null;
+  /** Các phương thức vận chuyển đang bật kèm tổng phí cho giỏ này (rỗng nếu admin chưa cấu hình: dùng phí cố định) */
+  shipping_methods: ShippingOption[];
+  selected_shipping_method: number | null;
   items_total: Money;
   shipping_fee_total: Money;
   shop_discount_total: Money;
@@ -53,12 +82,13 @@ export type OrderPreview = {
   grand_total: Money;
 };
 
-export const previewOrder = (cart_item_ids: number[], voucher_codes: string[]) =>
-  api<OrderPreview>("/orders/preview", { method: "POST", body: { cart_item_ids, voucher_codes } });
+export const previewOrder = (cart_item_ids: number[], voucher_codes: string[], id_shipping_method?: number) =>
+  api<OrderPreview>("/orders/preview", { method: "POST", body: { cart_item_ids, voucher_codes, id_shipping_method } });
 
 export type CreateOrderInput = {
   cart_item_ids: number[];
   voucher_codes: string[];
+  id_shipping_method?: number;
   receiver_name: string;
   receiver_phone: string;
   shipping_address: string;
@@ -85,7 +115,7 @@ export type OrderItem = {
   line_total: Money;
 };
 
-export type SubOrder = {
+export type SubOrder = ShippingInfo & {
   id_sub_order: number;
   sub_order_code: string;
   status: SubOrderStatus;

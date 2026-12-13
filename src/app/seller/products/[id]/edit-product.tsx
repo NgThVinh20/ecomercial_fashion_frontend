@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/order/status-badge";
 import { PageHeader } from "@/components/dashboard/page-header";
 import {
   ProductInfoFields,
+  toShipping,
   toAttributes,
   validateInfo,
   type InfoErrors,
@@ -75,6 +76,11 @@ function EditForm({ product }: { product: SellerProduct }) {
     id_category: product.id_category,
     description: product.description ?? "",
     attributes: Object.entries(product.attributes ?? {}).map(([key, value]) => ({ key, value: String(value) })),
+    weight_g: String(product.weight_g),
+    length_cm: String(product.length_cm),
+    width_cm: String(product.width_cm),
+    height_cm: String(product.height_cm),
+    goods_type: product.goods_type,
   });
   const [errors, setErrors] = useState<InfoErrors>({});
   const saveInfo = useMutation({
@@ -84,6 +90,7 @@ function EditForm({ product }: { product: SellerProduct }) {
         id_category: info.id_category,
         description: info.description.trim(),
         attributes: toAttributes(info.attributes),
+        ...toShipping(info),
       }),
     onSuccess: (p) => {
       toast.success("Đã lưu thông tin sản phẩm");
