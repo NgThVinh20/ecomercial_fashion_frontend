@@ -3,7 +3,9 @@
 
 export type Money = string;
 
-export type ShopLite = { id_shop: number; shop_name: string; slug: string };
+export type ShopLite = { id_shop: number; shop_name: string; slug: string; province?: string | null };
+
+export type ProvinceCount = { province: string; shop_count: number };
 
 export type ProductListItem = {
   id_product: number;

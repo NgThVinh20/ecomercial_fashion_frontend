@@ -1,11 +1,13 @@
 "use client";
 
-// Danh sách voucher theo trạng thái, tạo, sửa, kết thúc sớm, xóa voucher chưa bắt đầu.
+// Danh sách voucher theo trạng thái, loại giảm giá, tháng bắt đầu / kết thúc; có thể gom nhóm theo loại giảm giá hoặc theo tháng.
+// Tạo, sửa, kết thúc sớm, xóa voucher chưa bắt đầu.
 // Dùng chung cho voucher shop (Kênh người bán) và voucher sàn (Trang quản trị): chỉ khác API và chữ hiển thị.
 import { useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Search, Square, Trash2 } from "lucide-react";
+import { Pencil, Plus, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { FilterBar, withAll, type FilterField, type FilterValues } from "@/components/dashboard/filter-bar";
 import { StatusBadge } from "@/components/order/status-badge";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -68,16 +70,67 @@ export function voucherValue(v: Pick<SellerVoucher, "discount_type" | "discount_
     : `Giảm ${formatVnd(v.discount_value)}`;
 }
 
+type Group = "discount_type" | "start_month" | "end_month";
+
+const FIELDS: FilterField[] = [
+  { key: "q", type: "text", label: "Mã hoặc tên voucher", placeholder: "Ví dụ: SALE12" },
+  {
+    key: "discount_type",
+    type: "select",
+    label: "Loại giảm giá",
+    options: withAll("Mọi loại", [
+      { value: "FIXED", label: "Giảm số tiền cố định" },
+      { value: "PERCENT", label: "Giảm theo phần trăm" },
+    ]),
+  },
+  { key: "start_month", type: "month", label: "Bắt đầu trong tháng" },
+  { key: "end_month", type: "month", label: "Kết thúc trong tháng" },
+  {
+    key: "group",
+    type: "select",
+    label: "Gom nhóm theo",
+    options: withAll("Không gom nhóm", [
+      { value: "discount_type", label: "Loại giảm giá" },
+      { value: "start_month", label: "Tháng bắt đầu" },
+      { value: "end_month", label: "Tháng kết thúc" },
+    ]),
+  },
+];
+
+const TYPE_LABEL = { FIXED: "Giảm số tiền cố định", PERCENT: "Giảm theo phần trăm" } as const;
+
+// Tháng (yyyy-MM) theo giờ Việt Nam, khớp cách backend chia nhóm
+const monthOf = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3_600_000).toISOString().slice(0, 7);
+
+function groupKey(v: SellerVoucher, group: Group) {
+  return group === "discount_type" ? v.discount_type : monthOf(group === "start_month" ? v.start_at : v.end_at);
+}
+
+function groupLabel(key: string, group: Group) {
+  if (group === "discount_type") return TYPE_LABEL[key as keyof typeof TYPE_LABEL] ?? key;
+  const [y, m] = key.split("-");
+  return `${group === "start_month" ? "Bắt đầu" : "Kết thúc"} tháng ${m}/${y}`;
+}
+
 export function VouchersManager({ scope }: { scope: VoucherScope }) {
   const cfg = CONFIG[scope];
   const qc = useQueryClient();
   const [status, setStatus] = useState<(typeof TABS)[number]["value"]>(undefined);
-  const [q, setQ] = useState("");
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<FilterValues>({});
   const [page, setPage] = useState(1);
+  const group = (filters.group || undefined) as Group | undefined;
   const { data, isPending, isError, refetch } = useQuery({
-    queryKey: [...cfg.key, status ?? "all", search, page],
-    queryFn: () => cfg.list({ status, q: search || undefined, page }),
+    queryKey: [...cfg.key, status ?? "all", filters, page],
+    queryFn: () =>
+      cfg.list({
+        status,
+        q: filters.q,
+        discount_type: filters.discount_type as "FIXED" | "PERCENT" | undefined,
+        start_month: filters.start_month,
+        end_month: filters.end_month,
+        group,
+        page,
+      }),
     placeholderData: keepPreviousData,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: cfg.key });
@@ -99,8 +152,17 @@ export function VouchersManager({ scope }: { scope: VoucherScope }) {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <nav className="flex gap-1 rounded-xl bg-card p-1 shadow-sm" aria-label="Trạng thái voucher">
+      <FilterBar
+        fields={FIELDS}
+        values={filters}
+        onApply={(v) => {
+          setFilters(v);
+          setPage(1);
+        }}
+      />
+
+      <div className="mb-4">
+        <nav className="flex w-fit flex-wrap gap-1 rounded-xl bg-card p-1 shadow-sm" aria-label="Trạng thái voucher">
           {TABS.map((t) => (
             <button
               key={t.label}
@@ -116,17 +178,6 @@ export function VouchersManager({ scope }: { scope: VoucherScope }) {
             </button>
           ))}
         </nav>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setSearch(q.trim());
-            setPage(1);
-          }}
-          className="flex w-full items-center gap-2 rounded-lg bg-card px-3 shadow-sm sm:w-72"
-        >
-          <Search className="size-4 text-muted-foreground" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm mã hoặc tên" aria-label="Tìm voucher" className="h-10 flex-1 bg-transparent text-sm outline-none" />
-        </form>
       </div>
 
       <div className="overflow-x-auto rounded-xl bg-card shadow-sm">
@@ -162,7 +213,22 @@ export function VouchersManager({ scope }: { scope: VoucherScope }) {
                 </td>
               </tr>
             ) : (
-              data.data.map((v) => (
+              data.data.flatMap((v, i) => {
+                // Chỉ chia nhóm khi dữ liệu đã tải về đúng kiểu gom (meta.groups có mặt). Khi vừa đổi cách gom,
+                // react-query còn giữ trang cũ chưa xếp theo nhóm; chia nhóm trên đó sẽ ra tiêu đề lặp.
+                const key = group && data.meta.groups ? groupKey(v, group) : null;
+                const header =
+                  group && key && (i === 0 || groupKey(data.data[i - 1], group) !== key) ? (
+                    <tr key={`g-${v.id_voucher}`} className="bg-surface-low">
+                      <td colSpan={7} className="px-4 py-2 text-xs font-semibold tracking-wide uppercase">
+                        {groupLabel(key, group)}
+                        <span className="ml-2 font-normal text-muted-foreground">
+                          {data.meta.groups?.find((g) => g.key === key)?.count ?? ""} voucher
+                        </span>
+                      </td>
+                    </tr>
+                  ) : null;
+                return [header, (
                 <tr key={v.id_voucher}>
                   <td className="px-4 py-3">
                     <p className="font-mono font-semibold text-primary">{v.code}</p>
@@ -200,7 +266,8 @@ export function VouchersManager({ scope }: { scope: VoucherScope }) {
                     </div>
                   </td>
                 </tr>
-              ))
+                )];
+              })
             )}
           </tbody>
         </table>

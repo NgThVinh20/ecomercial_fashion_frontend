@@ -1,9 +1,11 @@
 "use client";
 
-// Đơn toàn sàn: lọc theo trạng thái đơn và trạng thái hoàn tiền, tìm theo mã đơn hoặc email người mua.
+// Đơn toàn sàn (gồm hoàn tiền): lọc theo trạng thái đơn, tình trạng hoàn tiền, phương thức thanh toán, tên shop,
+// khoảng ngày đặt; tìm theo mã đơn hoặc email người mua.
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { FilterBar, withAll, type FilterField, type FilterValues } from "@/components/dashboard/filter-bar";
 import { ListToolbar, TableState, type Tab } from "@/components/dashboard/list-toolbar";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Pager } from "@/components/dashboard/pager";
@@ -23,24 +25,52 @@ const TABS: Tab<SubOrderStatus>[] = [
   { value: "RETURNED", label: "Giao thất bại" },
 ];
 
-const REFUND_FILTERS: { value?: RefundStatus; label: string }[] = [
-  { label: "Mọi tình trạng hoàn tiền" },
-  { value: "REQUESTED", label: "Chờ duyệt hoàn tiền" },
-  { value: "FAILED", label: "Hoàn tiền lỗi" },
-  { value: "PROCESSING", label: "Đang hoàn tiền" },
-  { value: "REFUNDED", label: "Đã hoàn tiền" },
-  { value: "REJECTED", label: "Đã từ chối" },
+const FIELDS: FilterField[] = [
+  { key: "q", type: "text", label: "Mã đơn hoặc email người mua", placeholder: "Ví dụ: khach-an@..." },
+  { key: "shop_q", type: "text", label: "Tên shop", placeholder: "Ví dụ: Denim Garage" },
+  {
+    key: "refund",
+    type: "select",
+    label: "Hoàn tiền",
+    options: withAll("Mọi tình trạng hoàn tiền", [
+      { value: "REQUESTED", label: "Chờ duyệt hoàn tiền" },
+      { value: "FAILED", label: "Hoàn tiền lỗi" },
+      { value: "PROCESSING", label: "Đang hoàn tiền" },
+      { value: "REFUNDED", label: "Đã hoàn tiền" },
+      { value: "REJECTED", label: "Đã từ chối" },
+    ]),
+  },
+  {
+    key: "payment",
+    type: "select",
+    label: "Thanh toán",
+    options: withAll("Mọi phương thức", [
+      { value: "COD", label: "COD" },
+      { value: "VNPAY", label: "VNPay" },
+    ]),
+  },
+  { key: "from", type: "date", label: "Đặt từ ngày" },
+  { key: "to", type: "date", label: "Đến ngày" },
 ];
 
 export function AdminOrders() {
   const [status, setStatus] = useState<SubOrderStatus | undefined>();
-  const [refund, setRefund] = useState<RefundStatus | undefined>();
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<FilterValues>({});
   const [page, setPage] = useState(1);
 
   const { data, isPending, isError, refetch } = useQuery({
-    queryKey: [...AK.orders, status ?? "all", refund ?? "all", search, page],
-    queryFn: () => listAdminOrders({ status, refund_status: refund, q: search || undefined, page }),
+    queryKey: [...AK.orders, status ?? "all", filters, page],
+    queryFn: () =>
+      listAdminOrders({
+        status,
+        refund_status: filters.refund as RefundStatus | undefined,
+        q: filters.q,
+        shop_q: filters.shop_q,
+        payment_method: filters.payment as "COD" | "VNPAY" | undefined,
+        from: filters.from,
+        to: filters.to,
+        page,
+      }),
     placeholderData: keepPreviousData,
   });
 
@@ -52,6 +82,15 @@ export function AdminOrders() {
         description="Mỗi dòng là một đơn con của một shop. Mở chi tiết để xem tiền hàng, hoa hồng và xử lý hoàn tiền."
       />
 
+      <FilterBar
+        fields={FIELDS}
+        values={filters}
+        onApply={(v) => {
+          setFilters(v);
+          setPage(1);
+        }}
+      />
+
       <ListToolbar
         tabs={TABS}
         value={status}
@@ -59,28 +98,7 @@ export function AdminOrders() {
           setStatus(v);
           setPage(1);
         }}
-        searchPlaceholder="Tìm mã đơn hoặc email"
-        onSearch={(q) => {
-          setSearch(q);
-          setPage(1);
-        }}
-      >
-        <select
-          value={refund ?? ""}
-          onChange={(e) => {
-            setRefund((e.target.value || undefined) as RefundStatus | undefined);
-            setPage(1);
-          }}
-          aria-label="Lọc theo tình trạng hoàn tiền"
-          className="h-10 rounded-lg bg-card px-3 text-sm shadow-sm outline-none"
-        >
-          {REFUND_FILTERS.map((f) => (
-            <option key={f.label} value={f.value ?? ""}>
-              {f.label}
-            </option>
-          ))}
-        </select>
-      </ListToolbar>
+      />
 
       <div className="overflow-x-auto rounded-xl bg-card shadow-sm">
         <table className="w-full min-w-[900px] text-sm">

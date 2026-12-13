@@ -1,11 +1,14 @@
 "use client";
 
 // Tổng quan shop (theo Stitch "Tổng quan Kênh người bán"): việc cần xử lý, số dư, sản phẩm bán chạy, đơn chờ xác nhận.
-// Backend chưa có API thống kê doanh thu theo ngày, nên không có biểu đồ doanh thu.
+// Biểu đồ (Chart.js): doanh thu theo ngày/tuần, đơn theo trạng thái, sản phẩm bán chạy, lấy từ GET /seller/stats.
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Ban, Clock, ExternalLink, EyeOff, PackageCheck, Truck, Wallet } from "lucide-react";
 import { toast } from "sonner";
+import { BarChart, dateLabel, DonutChart, HBarChart } from "@/components/charts/charts";
+import { ChartCard, ORDER_STATUS_CHART, RangePicker } from "@/components/charts/chart-card";
 import { ItemThumb } from "@/components/order/item-thumb";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { StatCard } from "@/components/dashboard/stat-card";
@@ -19,6 +22,7 @@ import {
   listSellerProducts,
   type SellerOrderStatus,
 } from "@/lib/api/seller";
+import { getSellerStats, type StatsParams } from "@/lib/api/stats";
 import { formatCount, formatDateTime, formatVnd } from "@/lib/format";
 import { SK } from "@/lib/seller-queries";
 
@@ -31,6 +35,8 @@ const TODO: { status: SellerOrderStatus; label: string; hint: string; icon: type
 
 export function SellerDashboard() {
   const qc = useQueryClient();
+  const [range, setRange] = useState<Required<StatsParams>>({ days: 30, group: "day" });
+  const stats = useQuery({ queryKey: ["seller", "stats", range.days, range.group], queryFn: () => getSellerStats(range) });
   const shop = useQuery({ queryKey: SK.shop, queryFn: getSellerShop });
   const wallet = useQuery({ queryKey: SK.wallet, queryFn: getWallet });
   const counts = useQueries({
@@ -112,6 +118,58 @@ export function SellerDashboard() {
           />
         </div>
       </section>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <ChartCard
+          className="lg:col-span-2"
+          title="Doanh thu"
+          description={
+            stats.data
+              ? `Tiền thực nhận từ đơn hoàn tất: ${formatVnd(stats.data.totals.revenue)} từ ${stats.data.totals.orders_completed} đơn trong ${range.days} ngày gần nhất`
+              : "Tiền thực nhận từ đơn hoàn tất"
+          }
+          actions={<RangePicker {...range} onChange={setRange} />}
+          loading={stats.isPending}
+          empty={!stats.data?.totals.orders_completed}
+        >
+          {stats.data && (
+            <BarChart
+              money
+              labels={stats.data.revenue_series.map((r) => dateLabel(r.date, range.group))}
+              series={[{ label: "Doanh thu", data: stats.data.revenue_series.map((r) => r.revenue) }]}
+            />
+          )}
+        </ChartCard>
+        <ChartCard
+          title="Đơn theo trạng thái"
+          description={`${range.days} ngày gần nhất`}
+          loading={stats.isPending}
+          empty={!stats.data?.totals.orders_total}
+        >
+          {stats.data && (
+            <DonutChart
+              labels={stats.data.status_breakdown.map((s) => ORDER_STATUS_CHART[s.status]?.label ?? s.status)}
+              data={stats.data.status_breakdown.map((s) => s.count)}
+              colors={stats.data.status_breakdown.map((s) => ORDER_STATUS_CHART[s.status]?.color ?? "#999")}
+            />
+          )}
+        </ChartCard>
+        <ChartCard
+          className="lg:col-span-3"
+          title="Sản phẩm bán chạy"
+          description={`Theo số lượng bán (không tính đơn hủy, hoàn trả), ${range.days} ngày gần nhất`}
+          loading={stats.isPending}
+          empty={!stats.data?.top_products.length}
+        >
+          {stats.data && (
+            <HBarChart
+              label="Đã bán"
+              labels={stats.data.top_products.map((p) => p.product_name)}
+              data={stats.data.top_products.map((p) => p.quantity)}
+            />
+          )}
+        </ChartCard>
+      </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <StatCard

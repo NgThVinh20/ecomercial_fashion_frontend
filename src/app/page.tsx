@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, CreditCard, Store, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,15 +20,27 @@ export default function HomePage() {
   return (
     <ShopFrame>
       <section className="mx-auto grid max-w-7xl gap-6 px-4 py-8 lg:grid-cols-3 lg:px-12">
-        <div className="relative flex min-h-[420px] flex-col justify-end overflow-hidden rounded-xl bg-[linear-gradient(160deg,#b9aaa3_0%,#55433e_70%,#32302f_100%)] p-8 text-white lg:col-span-2 lg:p-10">
+        <div className="relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-xl bg-[linear-gradient(160deg,#b9aaa3_0%,#55433e_70%,#32302f_100%)] p-8 text-white lg:col-span-2 lg:p-10">
+          {/* Ảnh nền (public/images/bg1.jpg), phủ lớp tối từ trái sang phải để chữ dễ đọc */}
+          <div aria-hidden className="absolute inset-0 -z-10">
+            <Image
+              src="/images/bg1.jpg"
+              alt=""
+              fill
+              priority
+              sizes="(min-width: 1024px) 66vw, 100vw"
+              className="object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(30,22,20,0.78)_0%,rgba(30,22,20,0.45)_55%,rgba(30,22,20,0.1)_100%)]" />
+          </div>
           <span className="mb-4 inline-flex w-fit items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold tracking-wider text-primary uppercase">
             <span className="size-1.5 rounded-full bg-primary" /> Bộ sưu tập mới
           </span>
           <h1 className="max-w-xl text-4xl font-medium tracking-tight text-balance sm:text-5xl">
-            Thời trang từ nhiều shop, mua chung một giỏ
+            Chất riêng không thể trộn lẫn
           </h1>
           <p className="mt-3 max-w-lg text-sm text-white/80">
-            Tìm áo, quần, váy, phụ kiện từ các shop đã được duyệt. Đặt một lần, mỗi shop giao một kiện.
+            Khám phá những phong cách vượt thời gian, thể hiện cá tính riêng của bạn và để mỗi bộ trang phục kể lên câu chuyện của chính bạn.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Button size="lg" className="h-11 px-5" nativeButton={false} render={<Link href="/products" />}>
@@ -46,14 +59,24 @@ export default function HomePage() {
         </div>
         <div className="grid gap-6">
           {[
-            { href: "/products?sort=newest", tag: "Hàng mới về", title: "Thiết kế vừa lên kệ", text: "Sản phẩm mới nhất từ các shop" },
-            { href: "/products?sort=best_selling", tag: "Bán chạy", title: "Được mua nhiều nhất", text: "Xếp theo lượt bán thực tế" },
+            { href: "/products?sort=newest", tag: "Hàng mới về", title: "Thiết kế vừa lên kệ", text: "Sản phẩm mới nhất từ các shop", image: "/images/new_clothes.jpg", position: "object-center" },
+            { href: "/products?sort=best_selling", tag: "Bán chạy", title: "Được mua nhiều nhất", text: "Xếp theo lượt bán thực tế", image: "/images/max_sell.jpg", position: "object-[center_25%]" },
           ].map((c) => (
             <Link
               key={c.href}
               href={c.href}
-              className="group relative flex min-h-48 flex-col justify-end overflow-hidden rounded-xl bg-[linear-gradient(160deg,#e7e1df_0%,#88726c_100%)] p-6 text-white"
+              className="group relative isolate flex min-h-48 flex-col justify-end overflow-hidden rounded-xl bg-[linear-gradient(160deg,#e7e1df_0%,#88726c_100%)] p-6 text-white"
             >
+              <div aria-hidden className="absolute inset-0 -z-10">
+                <Image
+                  src={c.image}
+                  alt=""
+                  fill
+                  sizes="(min-width: 1024px) 33vw, 100vw"
+                  className={`object-cover ${c.position} transition-transform duration-500 group-hover:scale-105`}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-black/10" />
+              </div>
               <span className="absolute top-5 left-5 rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-foreground">
                 {c.tag}
               </span>

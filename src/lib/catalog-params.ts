@@ -1,4 +1,4 @@
-// Đọc / ghép tham số lọc sản phẩm trên URL (/products?q=&category=&min_price=&max_price=&min_rating=&sort=&page=)
+// Đọc / ghép tham số lọc sản phẩm trên URL (/products?q=&category=&min_price=&max_price=&min_rating=&province=&sort=&page=)
 import type { ProductSort } from "@/lib/api/catalog-types";
 
 export const SORTS: { value: ProductSort; label: string }[] = [
@@ -14,11 +14,12 @@ export type ProductFilters = {
   min_price?: string;
   max_price?: string;
   min_rating?: string;
+  province?: string;
   sort?: string;
   page?: string;
 };
 
-const KEYS: (keyof ProductFilters)[] = ["q", "category", "min_price", "max_price", "min_rating", "sort", "page"];
+const KEYS: (keyof ProductFilters)[] = ["q", "category", "min_price", "max_price", "min_rating", "province", "sort", "page"];
 
 /** Lấy các tham số hợp lệ, bỏ chuỗi rỗng (form gửi ô trống thành "min_price=") */
 export function readFilters(sp: Record<string, string | string[] | undefined>): ProductFilters {

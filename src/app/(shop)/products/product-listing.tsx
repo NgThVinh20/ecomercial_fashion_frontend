@@ -1,10 +1,10 @@
 import Link from "next/link";
 import Form from "next/form";
-import { ChevronRight, SlidersHorizontal, Star, X } from "lucide-react";
+import { ChevronRight, MapPin, SlidersHorizontal, Star, X } from "lucide-react";
 import { ProductGrid } from "@/components/catalog/product-card";
 import { UrlPagination } from "@/components/catalog/url-pagination";
 import { Button } from "@/components/ui/button";
-import type { CategoryNode, PageMeta, ProductListItem } from "@/lib/api/catalog-types";
+import type { CategoryNode, PageMeta, ProductListItem, ProvinceCount } from "@/lib/api/catalog-types";
 import { hrefWith, readFilters, SORTS, type ProductFilters } from "@/lib/catalog-params";
 import { formatVnd } from "@/lib/format";
 import { tryGetPublic } from "@/lib/server/public-api";
@@ -25,11 +25,14 @@ function findPath(nodes: CategoryNode[], id: number, path: CategoryNode[] = []):
 
 export async function ProductListing({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const filters = readFilters(await searchParams);
-  const [tree, result] = await Promise.all([
+  const [tree, provinceRes, result] = await Promise.all([
     tryGetPublic<{ data: CategoryNode[] }>("/categories"),
+    tryGetPublic<{ data: ProvinceCount[] }>("/shops/provinces"),
     tryGetPublic<{ data: ProductListItem[]; meta: PageMeta }>("/products", { ...filters, limit: LIMIT }),
   ]);
   const categories = tree?.data ?? [];
+  // Chỉ liệt kê tỉnh/thành đang có shop; giữ tỉnh đang chọn dù không còn shop để người dùng bỏ lọc được
+  const provinces = (provinceRes?.data ?? []).filter((x) => x.shop_count > 0 || x.province === filters.province);
   const path = filters.category ? findPath(categories, Number(filters.category)) : null;
   const current = path?.[path.length - 1];
   const title = filters.q ? `Kết quả cho “${filters.q}”` : (current?.category_name ?? "Tất cả sản phẩm");
@@ -66,7 +69,7 @@ export async function ProductListing({ searchParams }: { searchParams: Promise<R
             <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold lg:hidden">
               <SlidersHorizontal className="size-4" /> Bộ lọc
             </summary>
-            <Filters filters={filters} categories={categories} currentPath={path} />
+            <Filters filters={filters} categories={categories} currentPath={path} provinces={provinces} />
           </details>
         </aside>
 
@@ -120,10 +123,12 @@ function Filters({
   filters,
   categories,
   currentPath,
+  provinces,
 }: {
   filters: ProductFilters;
   categories: CategoryNode[];
   currentPath: CategoryNode[] | null;
+  provinces: ProvinceCount[];
 }) {
   const openIds = new Set(currentPath?.map((c) => c.id_category));
   const renderNodes = (nodes: CategoryNode[], depth: number) => (
@@ -168,7 +173,7 @@ function Filters({
         <p className="mb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Khoảng giá (₫)</p>
         <Form action={BASE} className="space-y-2" key={`${filters.min_price ?? ""}-${filters.max_price ?? ""}`}>
           {/* giữ các bộ lọc khác khi gửi form */}
-          {(["q", "category", "min_rating", "sort"] as const).map((k) =>
+          {(["q", "category", "min_rating", "province", "sort"] as const).map((k) =>
             filters[k] ? <input key={k} type="hidden" name={k} value={filters[k]} /> : null,
           )}
           <div className="flex items-center gap-2">
@@ -199,6 +204,38 @@ function Filters({
           </Button>
         </Form>
       </div>
+
+      {provinces.length > 0 && (
+        <div>
+          <p className="mb-2 flex items-center gap-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            <MapPin className="size-3.5" /> Địa chỉ shop
+          </p>
+          <div className="space-y-0.5">
+            <Link
+              href={hrefWith(BASE, filters, { province: undefined })}
+              className={cn("block rounded-md px-2 py-1.5 text-sm hover:bg-muted", !filters.province && "bg-secondary/60 font-semibold text-primary")}
+            >
+              Tất cả tỉnh/thành
+            </Link>
+            {provinces.map((x) => {
+              const active = filters.province === x.province;
+              return (
+                <Link
+                  key={x.province}
+                  href={hrefWith(BASE, filters, { province: x.province })}
+                  className={cn(
+                    "flex items-center justify-between rounded-md px-2 py-1.5 text-sm hover:bg-muted",
+                    active && "bg-secondary/60 font-semibold text-primary",
+                  )}
+                >
+                  <span>{x.province}</span>
+                  <span className="text-xs text-muted-foreground">{x.shop_count} shop</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div>
         <p className="mb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">Đánh giá</p>
@@ -236,6 +273,7 @@ function ActiveFilters({ filters, categoryName }: { filters: ProductFilters; cat
     const to = filters.max_price ? formatVnd(filters.max_price) : "trở lên";
     chips.push({ label: `${from} – ${to}`, remove: { min_price: undefined, max_price: undefined } });
   }
+  if (filters.province) chips.push({ label: `Shop ở ${filters.province}`, remove: { province: undefined } });
   if (filters.min_rating) chips.push({ label: `Từ ${filters.min_rating} sao`, remove: { min_rating: undefined } });
   if (chips.length === 0) return null;
 

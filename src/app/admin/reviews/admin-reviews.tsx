@@ -1,6 +1,6 @@
 "use client";
 
-// Đánh giá toàn sàn: lọc theo trạng thái và số sao, tìm theo tên sản phẩm, ẩn đánh giá vi phạm
+// Đánh giá toàn sàn: lọc theo trạng thái, số sao, tên sản phẩm, tên shop và khoảng ngày viết, ẩn đánh giá vi phạm
 // (kèm lý do, điểm sản phẩm được tính lại) hoặc hiện lại.
 import { useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,6 +9,7 @@ import Link from "next/link";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
+import { FilterBar, withAll, type FilterField, type FilterValues } from "@/components/dashboard/filter-bar";
 import { ListToolbar, TableState, type Tab } from "@/components/dashboard/list-toolbar";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Pager } from "@/components/dashboard/pager";
@@ -27,18 +28,39 @@ const TABS: Tab<ReviewStatus>[] = [
   { value: "HIDDEN", label: "Đã ẩn" },
 ];
 
+const FIELDS: FilterField[] = [
+  { key: "q", type: "text", label: "Tên sản phẩm", placeholder: "Ví dụ: đầm linen" },
+  { key: "shop_q", type: "text", label: "Tên shop", placeholder: "Ví dụ: Linen Hạ Mộc" },
+  {
+    key: "rating",
+    type: "select",
+    label: "Số sao",
+    options: withAll("Mọi số sao", [5, 4, 3, 2, 1].map((r) => ({ value: String(r), label: `${r} sao` }))),
+  },
+  { key: "from", type: "date", label: "Viết từ ngày" },
+  { key: "to", type: "date", label: "Đến ngày" },
+];
+
 export function AdminReviews() {
   const qc = useQueryClient();
   const [status, setStatus] = useState<ReviewStatus | undefined>();
-  const [rating, setRating] = useState<number | undefined>();
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<FilterValues>({});
   const [page, setPage] = useState(1);
   const [hiding, setHiding] = useState<AdminReview | null>(null);
   const [showing, setShowing] = useState<AdminReview | null>(null);
 
   const { data, isPending, isError, refetch } = useQuery({
-    queryKey: [...AK.reviews, status ?? "all", rating ?? 0, search, page],
-    queryFn: () => listAdminReviews({ status, rating, q: search || undefined, page }),
+    queryKey: [...AK.reviews, status ?? "all", filters, page],
+    queryFn: () =>
+      listAdminReviews({
+        status,
+        rating: filters.rating ? Number(filters.rating) : undefined,
+        q: filters.q,
+        shop_q: filters.shop_q,
+        from: filters.from,
+        to: filters.to,
+        page,
+      }),
     placeholderData: keepPreviousData,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: AK.reviews });
@@ -51,6 +73,15 @@ export function AdminReviews() {
         description="Ẩn đánh giá có nội dung vi phạm. Điểm trung bình của sản phẩm được tính lại ngay sau khi ẩn hoặc hiện lại."
       />
 
+      <FilterBar
+        fields={FIELDS}
+        values={filters}
+        onApply={(v) => {
+          setFilters(v);
+          setPage(1);
+        }}
+      />
+
       <ListToolbar
         tabs={TABS}
         value={status}
@@ -58,29 +89,7 @@ export function AdminReviews() {
           setStatus(v);
           setPage(1);
         }}
-        searchPlaceholder="Tìm theo tên sản phẩm"
-        onSearch={(q) => {
-          setSearch(q);
-          setPage(1);
-        }}
-      >
-        <select
-          value={rating ?? ""}
-          onChange={(e) => {
-            setRating(e.target.value ? Number(e.target.value) : undefined);
-            setPage(1);
-          }}
-          aria-label="Lọc theo số sao"
-          className="h-10 rounded-lg bg-card px-3 text-sm shadow-sm outline-none"
-        >
-          <option value="">Mọi số sao</option>
-          {[5, 4, 3, 2, 1].map((r) => (
-            <option key={r} value={r}>
-              {r} sao
-            </option>
-          ))}
-        </select>
-      </ListToolbar>
+      />
 
       <div className="overflow-x-auto rounded-xl bg-card shadow-sm">
         <table className="w-full min-w-[880px] text-sm">

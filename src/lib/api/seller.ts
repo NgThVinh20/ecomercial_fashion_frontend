@@ -10,6 +10,7 @@ export type SellerShop = {
   slug: string;
   description: string | null;
   address: string;
+  province: string | null;
   phone_number: string;
   status: "ACTIVE" | "PENDING" | "REJECTED" | "LOCKED";
   tax_code: string | null;
@@ -29,7 +30,7 @@ export const getSellerShop = () => api<SellerShop>("/seller/shop");
 
 /** Sửa hồ sơ shop; có ảnh thì gửi multipart (trường file "logo", "cover") */
 export function updateSellerShop(
-  fields: Partial<Pick<SellerShop, "shop_name" | "description" | "address" | "phone_number">>,
+  fields: Partial<Pick<SellerShop, "shop_name" | "description" | "address" | "province" | "phone_number">>,
   images: { logo?: File | null; cover?: File | null } = {},
 ) {
   if (!images.logo && !images.cover) return api<SellerShop>("/seller/shop", { method: "PATCH", body: fields });
@@ -284,8 +285,15 @@ export type VoucherInput = {
   end_at: string;
 };
 
-export const listSellerVouchers = (query: { status?: "upcoming" | "ongoing" | "ended"; q?: string; page?: number }) =>
-  apiRaw<Paginated<SellerVoucher>>("/seller/vouchers", { query: { ...query, limit: 20 } });
+export const listSellerVouchers = (query: {
+  status?: "upcoming" | "ongoing" | "ended";
+  q?: string;
+  discount_type?: "FIXED" | "PERCENT";
+  start_month?: string;
+  end_month?: string;
+  group?: "discount_type" | "start_month" | "end_month";
+  page?: number;
+}) => apiRaw<Paginated<SellerVoucher>>("/seller/vouchers", { query: { ...query, limit: query.group ? 50 : 20 } });
 export const createSellerVoucher = (input: VoucherInput) =>
   api<SellerVoucher>("/seller/vouchers", { method: "POST", body: input });
 export const updateSellerVoucher = (id: number, input: Partial<VoucherInput>) =>

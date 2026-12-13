@@ -1,15 +1,19 @@
 "use client";
 
 // Tổng quan Trang quản trị: việc cần xử lý (shop chờ duyệt, hoàn tiền, lệnh rút), shop mới đăng ký
-// và lệnh rút đang chờ chuyển khoản. Backend chưa có API thống kê doanh thu nên chưa có biểu đồ.
+// và lệnh rút đang chờ chuyển khoản. Biểu đồ (Chart.js) lấy từ GET /admin/stats.
+import { useState } from "react";
 import Link from "next/link";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, Banknote, RotateCcw, Store } from "lucide-react";
+import { BarChart, dateLabel, DonutChart, LineChart } from "@/components/charts/charts";
+import { ChartCard, ORDER_STATUS_CHART, RangePicker } from "@/components/charts/chart-card";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { StatusBadge } from "@/components/order/status-badge";
 import { Button } from "@/components/ui/button";
 import { listAdminOrders, listAdminShops, listAdminWithdrawals } from "@/lib/api/admin";
+import { getAdminStats, type StatsParams } from "@/lib/api/stats";
 import { AK } from "@/lib/admin-queries";
 import { formatDateTime, formatVnd } from "@/lib/format";
 import { SHOP_STATUS } from "./shops/admin-shops";
@@ -22,6 +26,9 @@ const TODO = [
 ] as const;
 
 export function AdminDashboard() {
+  const [range, setRange] = useState<Required<StatsParams>>({ days: 30, group: "day" });
+  const stats = useQuery({ queryKey: ["admin", "stats", range.days, range.group], queryFn: () => getAdminStats(range) });
+  const s = stats.data;
   const counts = useQueries({
     queries: [
       { queryKey: [...AK.shops, "count", "PENDING"], queryFn: () => listAdminShops({ status: "PENDING" }) },
@@ -67,6 +74,75 @@ export function AdminDashboard() {
           })}
         </div>
       </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ChartCard
+          className="lg:col-span-2"
+          title="Doanh thu và hoa hồng của sàn"
+          description={
+            s
+              ? `Giá trị hàng hoàn tất ${formatVnd(s.totals.gmv)}, hoa hồng sàn thu ${formatVnd(s.totals.commission)} (${s.totals.completed} đơn, ${range.days} ngày gần nhất)`
+              : "Tính trên các đơn đã hoàn tất"
+          }
+          actions={<RangePicker {...range} onChange={setRange} />}
+          loading={stats.isPending}
+          empty={!s?.totals.completed}
+        >
+          {s && (
+            <LineChart
+              money
+              labels={s.revenue_series.map((r) => dateLabel(r.date, range.group))}
+              series={[
+                { label: "Giá trị hàng", data: s.revenue_series.map((r) => r.gmv), color: "#775746" },
+                { label: "Hoa hồng sàn", data: s.revenue_series.map((r) => r.commission), color: "#94452c" },
+              ]}
+            />
+          )}
+        </ChartCard>
+        <ChartCard
+          title="Đơn mới"
+          description={s ? `${s.totals.orders} đơn đặt trong ${range.days} ngày gần nhất` : undefined}
+          loading={stats.isPending}
+          empty={!s?.totals.orders}
+        >
+          {s && (
+            <BarChart
+              suffix=" đơn"
+              labels={s.orders_series.map((r) => dateLabel(r.date, range.group))}
+              series={[{ label: "Đơn mới", data: s.orders_series.map((r) => r.orders) }]}
+            />
+          )}
+        </ChartCard>
+        <ChartCard
+          title="Tỷ lệ đơn theo trạng thái"
+          description={`${range.days} ngày gần nhất`}
+          loading={stats.isPending}
+          empty={!s?.status_breakdown.some((x) => x.count > 0)}
+        >
+          {s && (
+            <DonutChart
+              labels={s.status_breakdown.map((x) => ORDER_STATUS_CHART[x.status]?.label ?? x.status)}
+              data={s.status_breakdown.map((x) => x.count)}
+              colors={s.status_breakdown.map((x) => ORDER_STATUS_CHART[x.status]?.color ?? "#999")}
+            />
+          )}
+        </ChartCard>
+        <ChartCard
+          className="lg:col-span-2"
+          title="Shop mới đăng ký theo tuần"
+          description={s ? `${s.totals.new_shops} hồ sơ mới, ${s.totals.pending_shops} đang chờ duyệt, ${s.totals.active_shops} shop đang hoạt động` : undefined}
+          loading={stats.isPending}
+          empty={!s?.totals.new_shops}
+        >
+          {s && (
+            <BarChart
+              suffix=" shop"
+              labels={s.shops_series.map((r) => dateLabel(r.date, "week"))}
+              series={[{ label: "Shop mới", data: s.shops_series.map((r) => r.shops) }]}
+            />
+          )}
+        </ChartCard>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-xl bg-card p-5 shadow-sm">

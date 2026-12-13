@@ -4,7 +4,7 @@ import { AccountView } from "./account-view";
 
 export const metadata: Metadata = { title: "Tài khoản của tôi" };
 
-// Nội dung chỉ hiện sau khi trình duyệt xác nhận đăng nhập, nên trang không điều hướng tức thì được: bỏ kiểm tra instant navigation
+// Nội dung chỉ hiện sau khi trình duyệt xác nhận đăng nhập
 export const instant = false;
 
 export default function AccountPage() {

@@ -35,10 +35,6 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4 lg:px-12">
         <div className="space-y-3">
           <Logo />
-          <p className="text-sm text-muted-foreground">
-            Sàn thời trang nhiều người bán: mỗi shop tự quản lý sản phẩm, đơn hàng và doanh thu. Thanh toán khi nhận
-            hàng hoặc qua VNPay.
-          </p>
         </div>
         {COLUMNS.map((col) => (
           <div key={col.title} className="space-y-3">

@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { BRAND } from "@/lib/brand";
 
-// Khung trang đăng nhập / đăng ký / OTP / quên mật khẩu (theo Stitch): thanh trên tối giản + chân trang một dòng
+// Khung trang đăng nhập / đăng ký / OTP / quên mật khẩu (theo Stitch)
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-1 flex-col">

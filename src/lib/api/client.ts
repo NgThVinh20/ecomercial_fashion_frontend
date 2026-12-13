@@ -15,7 +15,8 @@ export class ApiError extends Error {
 
 export type Paginated<T> = {
   data: T[];
-  meta: { page: number; limit: number; total: number; total_pages: number };
+  /** groups: số phần tử mỗi nhóm khi gọi API có tham số group (voucher) */
+  meta: { page: number; limit: number; total: number; total_pages: number; groups?: { key: string; count: number }[] };
 };
 
 // ---- Access token: chỉ giữ trong bộ nhớ, không lưu localStorage ----
@@ -139,6 +140,17 @@ export async function apiRaw<T>(path: string, opts: ApiOptions = {}): Promise<T>
 export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
   const body = await apiRaw<{ data: T }>(path, opts);
   return body?.data as T;
+}
+
+/** Gọi API trả về nội dung nhị phân (vd ảnh CCCD đã giải mã cho quản trị viên). Lỗi → ném ApiError. */
+export async function apiBlob(path: string, opts: ApiOptions = {}): Promise<Blob> {
+  let res = await send(path, opts, accessToken);
+  if (res.status === 401 && !opts.anonymous) {
+    const token = await refreshSession();
+    if (token) res = await send(path, opts, token);
+  }
+  if (!res.ok) throw await toApiError(res);
+  return res.blob();
 }
 
 /** Lấy thông báo lỗi để hiển thị */

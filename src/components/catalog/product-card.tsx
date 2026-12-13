@@ -49,6 +49,7 @@ export function ProductCard({ product, now }: { product: ProductListItem; now: n
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="truncate text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
           {product.shop.shop_name}
+          {product.shop.province && <span className="font-normal normal-case"> · {product.shop.province}</span>}
         </p>
         <p className="line-clamp-2 min-h-10 text-sm font-medium group-hover:text-primary">{product.product_name}</p>
         <p className="mt-auto font-semibold text-primary">{formatVnd(product.min_price)}</p>

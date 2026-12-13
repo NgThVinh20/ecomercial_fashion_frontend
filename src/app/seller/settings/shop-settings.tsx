@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api/client";
 import { getSellerShop, updateSellerShop, type SellerShop } from "@/lib/api/seller";
+import { PROVINCES } from "@/lib/provinces";
 import { formatDate } from "@/lib/format";
 import { checkImage, IMAGE_TYPES } from "@/lib/images";
 import { SK } from "@/lib/seller-queries";
@@ -48,6 +49,7 @@ function SettingsForm({ shop }: { shop: SellerShop }) {
     shop_name: shop.shop_name,
     description: shop.description ?? "",
     address: shop.address,
+    province: shop.province ?? "",
     phone_number: shop.phone_number,
   });
   const [logo, setLogo] = useState<File | null>(null);
@@ -62,6 +64,7 @@ function SettingsForm({ shop }: { shop: SellerShop }) {
     ...(f.shop_name.trim() !== shop.shop_name && { shop_name: f.shop_name.trim() }),
     ...(f.description.trim() !== (shop.description ?? "") && { description: f.description.trim() }),
     ...(f.address.trim() !== shop.address && { address: f.address.trim() }),
+    ...(f.province && f.province !== (shop.province ?? "") ? { province: f.province } : {}),
     ...(f.phone_number.trim() !== shop.phone_number && { phone_number: f.phone_number.trim() }),
   };
   const dirty = Object.keys(changed).length > 0 || !!logo || !!cover;
@@ -80,6 +83,7 @@ function SettingsForm({ shop }: { shop: SellerShop }) {
   const validate = () => {
     if (f.shop_name.trim().length < 2) return "Tên shop tối thiểu 2 ký tự";
     if (f.address.trim().length < 5) return "Địa chỉ tối thiểu 5 ký tự";
+    if (!f.province) return "Vui lòng chọn tỉnh/thành của shop";
     if (!/^0\d{9,10}$/.test(f.phone_number.trim())) return "Số điện thoại gồm 10–11 số, bắt đầu bằng 0";
     return null;
   };
@@ -157,6 +161,16 @@ function SettingsForm({ shop }: { shop: SellerShop }) {
           </FormField>
           <FormField id="address" label="Địa chỉ lấy hàng" required className="sm:col-span-2">
             <Input id="address" className={FILLED_INPUT} value={f.address} maxLength={255} onChange={(e) => setF({ ...f, address: e.target.value })} />
+          </FormField>
+          <FormField id="province" label="Tỉnh/thành phố" required hint="Khách lọc sản phẩm theo nơi shop ở" className="sm:col-span-2">
+            <select id="province" className={`${FILLED_INPUT} w-full border`} value={f.province} onChange={(e) => setF({ ...f, province: e.target.value })}>
+              <option value="">Chọn tỉnh/thành phố</option>
+              {PROVINCES.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
           </FormField>
           <FormField id="description" label="Giới thiệu shop" hint={`${f.description.length}/2000 ký tự`} className="sm:col-span-2">
             <Textarea id="description" rows={4} maxLength={2000} className="bg-surface-low" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />

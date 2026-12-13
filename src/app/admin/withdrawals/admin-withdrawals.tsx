@@ -6,6 +6,7 @@ import { useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
+import { FilterBar, type FilterField, type FilterValues } from "@/components/dashboard/filter-bar";
 import { ListToolbar, TableState, type Tab } from "@/components/dashboard/list-toolbar";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Pager } from "@/components/dashboard/pager";
@@ -38,17 +39,23 @@ const TABS: Tab<WithdrawalStatus>[] = [
   { label: "Tất cả" },
 ];
 
+const FIELDS: FilterField[] = [
+  { key: "q", type: "text", label: "Tên shop", placeholder: "Ví dụ: Linen Hạ Mộc" },
+  { key: "from", type: "date", label: "Tạo lệnh từ ngày" },
+  { key: "to", type: "date", label: "Đến ngày" },
+];
+
 export function AdminWithdrawals() {
   const qc = useQueryClient();
   const [status, setStatus] = useState<WithdrawalStatus | undefined>("PENDING");
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<FilterValues>({});
   const [page, setPage] = useState(1);
   const [paying, setPaying] = useState<AdminWithdrawalRow | null>(null);
   const [rejecting, setRejecting] = useState<AdminWithdrawalRow | null>(null);
 
   const { data, isPending, isError, refetch } = useQuery({
-    queryKey: [...AK.withdrawals, status ?? "all", search, page],
-    queryFn: () => listAdminWithdrawals({ status, q: search || undefined, page }),
+    queryKey: [...AK.withdrawals, status ?? "all", filters, page],
+    queryFn: () => listAdminWithdrawals({ status, q: filters.q, from: filters.from, to: filters.to, page }),
     placeholderData: keepPreviousData,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: AK.withdrawals });
@@ -61,16 +68,20 @@ export function AdminWithdrawals() {
         description="Chuyển khoản cho người bán bằng ứng dụng ngân hàng, sau đó đánh dấu đã chuyển kèm mã giao dịch. Lệnh chờ xử lý xếp cũ nhất trước."
       />
 
+      <FilterBar
+        fields={FIELDS}
+        values={filters}
+        onApply={(v) => {
+          setFilters(v);
+          setPage(1);
+        }}
+      />
+
       <ListToolbar
         tabs={TABS}
         value={status}
         onChange={(v) => {
           setStatus(v);
-          setPage(1);
-        }}
-        searchPlaceholder="Tìm theo tên shop"
-        onSearch={(q) => {
-          setSearch(q);
           setPage(1);
         }}
       />

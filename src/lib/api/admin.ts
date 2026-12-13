@@ -1,5 +1,5 @@
 // API Trang quản trị (/admin/...). Chỉ tài khoản ADMIN gọi được.
-import { api, apiRaw, type Paginated } from "@/lib/api/client";
+import { api, apiBlob, apiRaw, type Paginated } from "@/lib/api/client";
 import type { Money } from "@/lib/api/catalog-types";
 import type { OrderItem, PaymentMethod, PaymentStatus, RefundStatus, SubOrderStatus } from "@/lib/api/orders";
 import type { ProductStatus, SellerVoucher, VoucherInput, WithdrawalStatus } from "@/lib/api/seller";
@@ -14,6 +14,7 @@ export type AdminShopRow = {
   shop_name: string;
   slug: string;
   status: ShopStatus;
+  province: string | null;
   created_at: string;
   user: ShopOwner;
 };
@@ -33,6 +34,8 @@ export type AdminShop = AdminShopRow & {
   lock_reason: string | null;
   pending_balance: Money;
   available_balance: Money;
+  /** CCCD của chủ shop: chỉ có số đã che; số đầy đủ và ảnh lấy bằng getShopIdentity / getShopIdentityImage */
+  identity: { submitted: boolean; cccd_masked: string | null; updated_at: string | null };
 };
 
 export const listAdminShops = (query: { status?: ShopStatus; q?: string; page?: number }) =>
@@ -44,6 +47,11 @@ export const rejectShop = (id: number, reason: string) =>
 export const lockShop = (id: number, reason: string) =>
   api<AdminShop>(`/admin/shops/${id}/lock`, { method: "PATCH", body: { reason } });
 export const unlockShop = (id: number) => api<AdminShop>(`/admin/shops/${id}/unlock`, { method: "PATCH" });
+
+/** Số CCCD đã giải mã (mỗi lần gọi đều được ghi log trên máy chủ) */
+export const getShopIdentity = (id: number) => api<{ cccd_number: string; updated_at: string }>(`/admin/shops/${id}/identity`);
+/** Ảnh CCCD đã giải mã (nội dung ảnh) */
+export const getShopIdentityImage = (id: number, side: "front" | "back") => apiBlob(`/admin/shops/${id}/identity/${side}`);
 
 // ---------------- Danh mục sàn ----------------
 // Cây danh mục đọc từ API công khai GET /categories (xem lib/api/catalog-types)
@@ -68,8 +76,31 @@ export type AdminProductRow = {
   shop: { id_shop: number; shop_name: string };
 };
 
-export const listAdminProducts = (query: { status?: AdminProductStatus; q?: string; shop?: number; page?: number }) =>
-  apiRaw<Paginated<AdminProductRow>>("/admin/products", { query: { ...query, limit: 20 } });
+/** Bộ lọc dùng chung: q = tên sản phẩm, shop_q = tên shop, category (gồm danh mục con), from/to = ngày tạo yyyy-mm-dd */
+export type AdminProductFilters = {
+  status?: AdminProductStatus;
+  q?: string;
+  shop_q?: string;
+  category?: number;
+  from?: string;
+  to?: string;
+};
+
+export const listAdminProducts = (query: AdminProductFilters & { shop?: number; page?: number; limit?: number }) =>
+  apiRaw<Paginated<AdminProductRow>>("/admin/products", { query: { limit: 20, ...query } });
+
+export type ShopProductGroup = {
+  id_shop: number;
+  shop_name: string;
+  slug: string;
+  province: string | null;
+  status: ShopStatus;
+  counts: { total: number; active: number; hidden: number; banned: number; deleted: number };
+};
+
+/** Gom sản phẩm theo shop (mỗi dòng một shop, kèm số sản phẩm theo trạng thái) */
+export const listAdminProductGroups = (query: AdminProductFilters & { page?: number }) =>
+  apiRaw<Paginated<ShopProductGroup>>("/admin/products/by-shop", { query: { limit: 20, ...query } });
 export const banProduct = (id: number, reason: string) =>
   api<AdminProductRow>(`/admin/products/${id}/ban`, { method: "PATCH", body: { reason } });
 export const unbanProduct = (id: number) => api<AdminProductRow>(`/admin/products/${id}/unban`, { method: "PATCH" });
@@ -152,6 +183,10 @@ export const listAdminOrders = (query: {
   status?: SubOrderStatus;
   refund_status?: RefundStatus;
   q?: string;
+  shop_q?: string;
+  payment_method?: "COD" | "VNPAY";
+  from?: string;
+  to?: string;
   page?: number;
 }) => apiRaw<Paginated<AdminSubOrderRow>>("/admin/orders", { query: { ...query, limit: 20 } });
 export const getAdminOrder = (id: number) => api<AdminOrder>(`/admin/orders/${id}`);
@@ -164,8 +199,18 @@ export const retryRefund = (idSubOrder: number) => api<unknown>(`${refundPath(id
 
 // ---------------- Voucher sàn ----------------
 // Cùng kiểu dữ liệu với voucher shop, chỉ khác tiền tố đường dẫn
-export const listAdminVouchers = (query: { status?: "upcoming" | "ongoing" | "ended"; q?: string; page?: number }) =>
-  apiRaw<Paginated<SellerVoucher>>("/admin/vouchers", { query: { ...query, limit: 20 } });
+export type VoucherListQuery = {
+  status?: "upcoming" | "ongoing" | "ended";
+  q?: string;
+  discount_type?: "FIXED" | "PERCENT";
+  start_month?: string; // yyyy-MM
+  end_month?: string;
+  group?: "discount_type" | "start_month" | "end_month";
+  page?: number;
+};
+
+export const listAdminVouchers = (query: VoucherListQuery) =>
+  apiRaw<Paginated<SellerVoucher>>("/admin/vouchers", { query: { ...query, limit: query.group ? 50 : 20 } });
 export const createAdminVoucher = (input: VoucherInput) =>
   api<SellerVoucher>("/admin/vouchers", { method: "POST", body: input });
 export const updateAdminVoucher = (id: number, input: Partial<VoucherInput>) =>
@@ -194,7 +239,7 @@ export type AdminWithdrawal = AdminWithdrawalRow & {
   entries: { type: string; bucket: string; amount: Money; balance_after: Money; created_at: string }[];
 };
 
-export const listAdminWithdrawals = (query: { status?: WithdrawalStatus; q?: string; page?: number }) =>
+export const listAdminWithdrawals = (query: { status?: WithdrawalStatus; q?: string; from?: string; to?: string; page?: number }) =>
   apiRaw<Paginated<AdminWithdrawalRow>>("/admin/withdrawals", { query: { ...query, limit: 20 } });
 export const getAdminWithdrawal = (id: number) => api<AdminWithdrawal>(`/admin/withdrawals/${id}`);
 export const markWithdrawalPaid = (id: number, transfer_ref: string) =>
@@ -223,6 +268,9 @@ export const listAdminReviews = (query: {
   status?: "VISIBLE" | "HIDDEN";
   rating?: number;
   q?: string;
+  shop_q?: string;
+  from?: string;
+  to?: string;
   page?: number;
 }) => apiRaw<Paginated<AdminReview>>("/admin/reviews", { query: { ...query, limit: 20 } });
 export const hideReview = (id: number, reason: string) =>
