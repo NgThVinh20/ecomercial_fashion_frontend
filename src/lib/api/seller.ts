@@ -118,7 +118,19 @@ export type SellerProduct = {
   skus: SellerSku[];
 };
 
-export const listSellerProducts = (query: { status?: ProductStatus; q?: string; page?: number; limit?: number }) =>
+export type SellerProductListQuery = {
+  status?: ProductStatus;
+  q?: string;
+  category?: number; // gồm cả loại mặt hàng con
+  stock?: "IN_STOCK" | "LOW" | "OUT";
+  featured?: boolean;
+  from?: string; // ngày tạo, yyyy-mm-dd (giờ Việt Nam)
+  to?: string;
+  sort?: "newest" | "oldest" | "best_selling" | "price_asc" | "price_desc";
+  page?: number;
+  limit?: number;
+};
+export const listSellerProducts = (query: SellerProductListQuery) =>
   apiRaw<Paginated<SellerProductRow>>("/seller/products", { query });
 
 export const getSellerProduct = (id: number) => api<SellerProduct>(`/seller/products/${id}`);
@@ -385,9 +397,10 @@ export type Withdrawal = {
 };
 
 export const getWallet = () => api<Wallet>("/seller/wallet");
-export const listLedger = (query: { bucket?: "PENDING" | "AVAILABLE"; page?: number }) =>
+export const listLedger = (query: { bucket?: "PENDING" | "AVAILABLE"; type?: LedgerType; from?: string; to?: string; page?: number }) =>
   apiRaw<Paginated<LedgerEntry>>("/seller/wallet/transactions", { query: { ...query, limit: 15 } });
-export const listWithdrawals = (query: { status?: WithdrawalStatus; page?: number }) =>
+/** from / to: yyyy-mm-dd, theo giờ Việt Nam */
+export const listWithdrawals = (query: { status?: WithdrawalStatus; from?: string; to?: string; page?: number }) =>
   apiRaw<Paginated<Withdrawal>>("/seller/withdrawals", { query: { ...query, limit: 10 } });
 /** Bấm "Rút tiền" hai lần (mạng chậm) chỉ tạo một lệnh: gửi cùng Idempotency-Key */
 export const createWithdrawal = (amount: number, idempotencyKey: string) =>

@@ -1,12 +1,14 @@
 "use client";
 
-// Tất cả sản phẩm của shop: lọc trạng thái, tìm theo tên, bật nổi bật, ẩn / hiện, xóa.
+// Tất cả sản phẩm của shop: lọc trạng thái, tìm theo tên, loại mặt hàng, tồn kho, nổi bật, ngày tạo, sắp xếp; bật nổi bật, ẩn / hiện, xóa.
+// Bộ lọc nằm trên địa chỉ trang (?status=&category=...) nên bấm Sửa rồi quay lại vẫn giữ nguyên bộ lọc.
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { FilterBar, withAll, type FilterField, type FilterValues } from "@/components/dashboard/filter-bar";
 import { ItemThumb } from "@/components/order/item-thumb";
 import { StatusBadge } from "@/components/order/status-badge";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
@@ -20,11 +22,13 @@ import {
   setProductFeatured,
   setProductStatus,
   type ProductStatus,
+  type SellerProductListQuery,
   type SellerProductRow,
 } from "@/lib/api/seller";
 import { formatCount, formatDate, formatPriceRange } from "@/lib/format";
 import type { Tone } from "@/lib/order-status";
 import { SK } from "@/lib/seller-queries";
+import { useCategoryOptions } from "@/lib/use-category-options";
 import { cn } from "@/lib/utils";
 
 const TABS: { value?: ProductStatus; label: string }[] = [
@@ -39,6 +43,9 @@ const STATUS: Record<ProductStatus, { label: string; tone: Tone }> = {
   BANNED: { label: "Bị cấm", tone: "danger" },
 };
 
+// Các bộ lọc ngoài tab trạng thái và ô tìm tên; lưu trên địa chỉ trang
+const EXTRA_KEYS = ["category", "stock", "featured", "from", "to", "sort"] as const;
+
 export function ProductsTable() {
   const params = useSearchParams();
   const router = useRouter();
@@ -48,19 +55,74 @@ export function ProductsTable() {
   const page = Math.max(1, Number(params.get("page")) || 1);
   const [text, setText] = useState(q);
 
-  const go = (next: { status?: string; q?: string; page?: number }) => {
+  const categories = useCategoryOptions();
+  const filters: FilterValues = Object.fromEntries(EXTRA_KEYS.map((k) => [k, params.get(k) ?? ""]).filter(([, v]) => v));
+  const rangeOk = !filters.from || !filters.to || filters.from <= filters.to; // từ ngày sau đến ngày thì backend báo lỗi, nên không gửi
+
+  const go = (next: { status?: string; q?: string; page?: number; filters?: FilterValues }) => {
     const p = new URLSearchParams();
     const merged = { status, q, ...next };
     if (merged.status) p.set("status", merged.status);
     if (merged.q) p.set("q", merged.q);
+    for (const [k, v] of Object.entries(next.filters ?? filters)) if (v) p.set(k, v);
     if (next.page && next.page > 1) p.set("page", String(next.page));
     router.push(`${pathname}${p.size ? `?${p}` : ""}`);
   };
 
+  const fields: FilterField[] = [
+    { key: "category", type: "select", label: "Loại mặt hàng (gồm loại con)", options: withAll("Tất cả loại", categories) },
+    {
+      key: "stock",
+      type: "select",
+      label: "Tồn kho",
+      options: withAll("Tất cả", [
+        { value: "IN_STOCK", label: "Còn hàng" },
+        { value: "LOW", label: "Sắp hết (còn 1 đến 5)" },
+        { value: "OUT", label: "Hết hàng" },
+      ]),
+    },
+    {
+      key: "featured",
+      type: "select",
+      label: "Nổi bật",
+      options: withAll("Tất cả", [
+        { value: "true", label: "Sản phẩm nổi bật" },
+        { value: "false", label: "Không nổi bật" },
+      ]),
+    },
+    {
+      key: "sort",
+      type: "select",
+      label: "Sắp xếp",
+      options: withAll("Mới nhất", [
+        { value: "oldest", label: "Cũ nhất" },
+        { value: "best_selling", label: "Bán chạy nhất" },
+        { value: "price_asc", label: "Giá thấp đến cao" },
+        { value: "price_desc", label: "Giá cao đến thấp" },
+      ]),
+    },
+    { key: "from", type: "date", label: "Đăng từ ngày" },
+    { key: "to", type: "date", label: "Đến ngày" },
+  ];
+  const hasFilter = !!q || Object.keys(filters).length > 0;
+
   const qc = useQueryClient();
   const { data, isPending, isError, refetch } = useQuery({
-    queryKey: [...SK.products, "list", status ?? "all", q, page],
-    queryFn: () => listSellerProducts({ status, q: q || undefined, page, limit: 20 }),
+    queryKey: [...SK.products, "list", status ?? "all", q, filters, page],
+    queryFn: () =>
+      listSellerProducts({
+        status,
+        q: q || undefined,
+        category: filters.category ? Number(filters.category) : undefined,
+        stock: filters.stock as SellerProductListQuery["stock"],
+        featured: filters.featured ? filters.featured === "true" : undefined,
+        from: filters.from,
+        to: filters.to,
+        sort: filters.sort as SellerProductListQuery["sort"],
+        page,
+        limit: 20,
+      }),
+    enabled: rangeOk,
     placeholderData: keepPreviousData,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: SK.products });
@@ -131,6 +193,9 @@ export function ProductsTable() {
         </form>
       </div>
 
+      <FilterBar fields={fields} values={filters} onApply={(v) => go({ filters: v, page: 1 })} />
+      {!rangeOk && <p className="mb-4 text-sm text-destructive">Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p>}
+
       <div className="overflow-x-auto rounded-xl bg-card shadow-sm">
         <table className="w-full min-w-[760px] text-sm">
           <thead>
@@ -144,7 +209,11 @@ export function ProductsTable() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
-            {isPending ? (
+            {!rangeOk ? (
+              <tr>
+                <td colSpan={6} className="p-10 text-center text-muted-foreground">Chọn lại khoảng ngày để xem sản phẩm.</td>
+              </tr>
+            ) : isPending ? (
               <tr>
                 <td colSpan={6} className="p-6">
                   <div className="h-40 animate-pulse rounded-lg bg-muted" />
@@ -159,7 +228,7 @@ export function ProductsTable() {
             ) : data.data.length === 0 ? (
               <tr>
                 <td colSpan={6} className="p-10 text-center text-muted-foreground">
-                  {q ? `Không có sản phẩm nào khớp “${q}”.` : "Chưa có sản phẩm nào."}
+                  {hasFilter ? "Không có sản phẩm nào khớp bộ lọc." : "Chưa có sản phẩm nào."}
                 </td>
               </tr>
             ) : (

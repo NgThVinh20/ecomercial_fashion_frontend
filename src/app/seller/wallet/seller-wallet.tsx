@@ -6,6 +6,7 @@ import Link from "next/link";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, Landmark, Loader2, Wallet } from "lucide-react";
 import { toast } from "sonner";
+import { FilterBar, withAll, type FilterField, type FilterValues } from "@/components/dashboard/filter-bar";
 import { StatusBadge } from "@/components/order/status-badge";
 import { ConfirmDialog } from "@/components/dashboard/confirm-dialog";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -44,20 +45,39 @@ const WSTATUS: Record<WithdrawalStatus, { label: string; tone: Tone }> = {
   CANCELLED: { label: "Đã hủy", tone: "muted" },
 };
 
+const LEDGER_FILTERS: FilterField[] = [
+  { key: "type", type: "select", label: "Loại giao dịch", options: withAll("Tất cả loại", Object.entries(LEDGER).map(([value, label]) => ({ value, label }))) },
+  { key: "from", type: "date", label: "Từ ngày" },
+  { key: "to", type: "date", label: "Đến ngày" },
+];
+const WITHDRAWAL_FILTERS: FilterField[] = [
+  { key: "status", type: "select", label: "Trạng thái", options: withAll("Mọi trạng thái", Object.entries(WSTATUS).map(([value, s]) => ({ value, label: s.label }))) },
+  { key: "from", type: "date", label: "Từ ngày" },
+  { key: "to", type: "date", label: "Đến ngày" },
+];
+// Khoảng ngày ngược (từ sau đến) thì backend trả lỗi, nên không gửi lên
+const validRange = (f: FilterValues) => !f.from || !f.to || f.from <= f.to;
+const rangeError = <p className="mx-4 mb-3 text-xs text-destructive">Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p>;
+const INNER_FILTER = "m-4 mb-3 bg-surface-low shadow-none";
+
 export function SellerWallet() {
   const qc = useQueryClient();
   const wallet = useQuery({ queryKey: SK.wallet, queryFn: getWallet });
   const [bucket, setBucket] = useState<"PENDING" | "AVAILABLE" | undefined>();
   const [lPage, setLPage] = useState(1);
+  const [lFilters, setLFilters] = useState<FilterValues>({});
   const ledger = useQuery({
-    queryKey: [...SK.wallet, "ledger", bucket ?? "all", lPage],
-    queryFn: () => listLedger({ bucket, page: lPage }),
+    queryKey: [...SK.wallet, "ledger", bucket ?? "all", lFilters, lPage],
+    queryFn: () => listLedger({ bucket, type: lFilters.type as LedgerType | undefined, from: lFilters.from, to: lFilters.to, page: lPage }),
+    enabled: validRange(lFilters),
     placeholderData: keepPreviousData,
   });
   const [wPage, setWPage] = useState(1);
+  const [wFilters, setWFilters] = useState<FilterValues>({});
   const withdrawals = useQuery({
-    queryKey: [...SK.wallet, "withdrawals", wPage],
-    queryFn: () => listWithdrawals({ page: wPage }),
+    queryKey: [...SK.wallet, "withdrawals", wFilters, wPage],
+    queryFn: () => listWithdrawals({ status: wFilters.status as WithdrawalStatus | undefined, from: wFilters.from, to: wFilters.to, page: wPage }),
+    enabled: validRange(wFilters),
     placeholderData: keepPreviousData,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: SK.wallet });
@@ -165,10 +185,21 @@ export function SellerWallet() {
 
       <section className="rounded-xl bg-card shadow-sm">
         <h2 className="border-b border-border/60 px-5 py-3 text-lg font-medium">Lệnh rút tiền</h2>
-        {withdrawals.isPending ? (
+        <FilterBar
+          fields={WITHDRAWAL_FILTERS}
+          values={wFilters}
+          className={INNER_FILTER}
+          onApply={(v) => {
+            setWFilters(v);
+            setWPage(1);
+          }}
+        />
+        {!validRange(wFilters) ? (
+          rangeError
+        ) : withdrawals.isPending ? (
           <div className="m-4 h-24 animate-pulse rounded-lg bg-muted" />
         ) : !withdrawals.data?.data.length ? (
-          <p className="p-6 text-center text-sm text-muted-foreground">Chưa có lệnh rút nào.</p>
+          <p className="p-6 text-center text-sm text-muted-foreground">{Object.keys(wFilters).length ? "Không có lệnh rút nào khớp bộ lọc." : "Chưa có lệnh rút nào."}</p>
         ) : (
           <ul className="divide-y divide-border/60">
             {withdrawals.data.data.map((x) => (
@@ -220,10 +251,21 @@ export function SellerWallet() {
             ))}
           </div>
         </div>
-        {ledger.isPending ? (
+        <FilterBar
+          fields={LEDGER_FILTERS}
+          values={lFilters}
+          className={INNER_FILTER}
+          onApply={(v) => {
+            setLFilters(v);
+            setLPage(1);
+          }}
+        />
+        {!validRange(lFilters) ? (
+          rangeError
+        ) : ledger.isPending ? (
           <div className="m-4 h-32 animate-pulse rounded-lg bg-muted" />
         ) : !ledger.data?.data.length ? (
-          <p className="p-6 text-center text-sm text-muted-foreground">Chưa có giao dịch nào.</p>
+          <p className="p-6 text-center text-sm text-muted-foreground">{bucket || Object.keys(lFilters).length ? "Không có giao dịch nào khớp bộ lọc." : "Chưa có giao dịch nào."}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
