@@ -7,6 +7,7 @@ import { Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { FormField } from "@/components/form/form-field";
 import { FILLED_INPUT } from "@/components/form/inputs";
+import { BankSelect } from "@/components/form/bank-select";
 import { ImagePicker } from "@/components/form/image-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +31,7 @@ const FIELDS: { name: keyof ShopApplicationForm; label: string; hint?: string; r
   { name: "tax_code", label: "Mã số thuế", required: true, hint: "10 số, hoặc 10 số kèm -3 số mã chi nhánh" },
 ];
 const BANK_FIELDS: typeof FIELDS = [
-  { name: "bank_name", label: "Ngân hàng", required: true, hint: "Ví dụ: Vietcombank" },
+  { name: "bank_name", label: "Ngân hàng", required: true, hint: "Chọn từ danh sách" },
   { name: "bank_account_number", label: "Số tài khoản", required: true, inputMode: "numeric" },
   { name: "bank_account_name", label: "Tên chủ tài khoản", required: true, hint: "Viết không dấu, đúng như trên thẻ" },
 ];
@@ -109,9 +110,19 @@ export function ShopApplicationFormView({
     }
   });
 
+  const bankName = form.watch("bank_name");
   const field = (f: (typeof FIELDS)[number]) => (
     <FormField key={f.name} id={f.name} label={f.label} required={f.required} hint={f.hint} error={errors[f.name]?.message}>
-      <Input id={f.name} className={FILLED_INPUT} inputMode={f.inputMode} aria-invalid={!!errors[f.name]} {...form.register(f.name)} />
+      {f.name === "bank_name" ? (
+        <BankSelect
+          id="bank_name"
+          value={bankName}
+          invalid={!!errors.bank_name}
+          onChange={(v) => form.setValue("bank_name", v, { shouldDirty: true, shouldValidate: true })}
+        />
+      ) : (
+        <Input id={f.name} className={FILLED_INPUT} inputMode={f.inputMode} aria-invalid={!!errors[f.name]} {...form.register(f.name)} />
+      )}
     </FormField>
   );
 

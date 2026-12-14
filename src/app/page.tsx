@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, CreditCard, Store, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Reveal } from "@/components/ui/reveal";
 import { ShopFrame } from "@/components/layout/shop-frame";
 import { ProductGridSkeleton } from "@/components/catalog/product-card";
 import { FeaturedCategories, PlatformVouchers, ProductSection } from "@/components/home/home-sections";
@@ -29,20 +30,20 @@ export default function HomePage() {
               fill
               priority
               sizes="(min-width: 1024px) 66vw, 100vw"
-              className="object-cover object-center"
+              className="fx-hero-zoom object-cover object-center"
             />
             <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(30,22,20,0.78)_0%,rgba(30,22,20,0.45)_55%,rgba(30,22,20,0.1)_100%)]" />
           </div>
-          <span className="mb-4 inline-flex w-fit items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold tracking-wider text-primary uppercase">
-            <span className="size-1.5 rounded-full bg-primary" /> Bộ sưu tập mới
+          <span style={{ "--fx-delay": "100ms" } as React.CSSProperties} className="fx-fade-up mb-4 inline-flex w-fit items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold tracking-wider text-primary uppercase">
+            <span className="fx-dot-pulse size-1.5 rounded-full bg-primary" /> Bộ sưu tập mới
           </span>
-          <h1 className="max-w-xl text-4xl font-medium tracking-tight text-balance sm:text-5xl">
+          <h1 style={{ "--fx-delay": "250ms" } as React.CSSProperties} className="fx-fade-up max-w-xl text-4xl font-medium tracking-tight text-balance sm:text-5xl">
             Chất riêng không thể trộn lẫn
           </h1>
-          <p className="mt-3 max-w-lg text-sm text-white/80">
+          <p style={{ "--fx-delay": "400ms" } as React.CSSProperties} className="fx-fade-up mt-3 max-w-lg text-sm text-white/80">
             Khám phá những phong cách vượt thời gian, thể hiện cá tính riêng của bạn và để mỗi bộ trang phục kể lên câu chuyện của chính bạn.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div style={{ "--fx-delay": "550ms" } as React.CSSProperties} className="fx-fade-up mt-6 flex flex-wrap gap-3">
             <Button size="lg" className="h-11 px-5" nativeButton={false} render={<Link href="/products" />}>
               Khám phá sản phẩm <ArrowRight />
             </Button>
@@ -61,11 +62,12 @@ export default function HomePage() {
           {[
             { href: "/products?sort=newest", tag: "Hàng mới về", title: "Thiết kế vừa lên kệ", text: "Sản phẩm mới nhất từ các shop", image: "/images/new_clothes.jpg", position: "object-center" },
             { href: "/products?sort=best_selling", tag: "Bán chạy", title: "Được mua nhiều nhất", text: "Xếp theo lượt bán thực tế", image: "/images/max_sell.jpg", position: "object-[center_25%]" },
-          ].map((c) => (
+          ].map((c, i) => (
             <Link
               key={c.href}
               href={c.href}
-              className="group relative isolate flex min-h-48 flex-col justify-end overflow-hidden rounded-xl bg-[linear-gradient(160deg,#e7e1df_0%,#88726c_100%)] p-6 text-white"
+              style={{ "--fx-delay": `${300 + i * 150}ms` } as React.CSSProperties}
+              className="fx-fade-up group relative isolate flex min-h-48 flex-col justify-end overflow-hidden rounded-xl bg-[linear-gradient(160deg,#e7e1df_0%,#88726c_100%)] p-6 text-white"
             >
               <div aria-hidden className="absolute inset-0 -z-10">
                 <Image
@@ -90,30 +92,38 @@ export default function HomePage() {
         </div>
       </section>
 
-      <Suspense fallback={<SectionSkeleton />}>
-        <FeaturedCategories />
-      </Suspense>
-      <Suspense fallback={null}>
-        <PlatformVouchers />
-      </Suspense>
-      <Suspense fallback={<SectionSkeleton />}>
-        <ProductSection eyebrow="Hàng mới về" title="Thiết kế vừa lên kệ" sort="newest" />
-      </Suspense>
-      <Suspense fallback={<SectionSkeleton />}>
-        <ProductSection eyebrow="Bán chạy" title="Được mua nhiều nhất" sort="best_selling" />
-      </Suspense>
+      <Reveal>
+        <Suspense fallback={<SectionSkeleton />}>
+          <FeaturedCategories />
+        </Suspense>
+      </Reveal>
+      <Reveal>
+        <Suspense fallback={null}>
+          <PlatformVouchers />
+        </Suspense>
+      </Reveal>
+      <Reveal>
+        <Suspense fallback={<SectionSkeleton />}>
+          <ProductSection eyebrow="Hàng mới về" title="Thiết kế vừa lên kệ" sort="newest" />
+        </Suspense>
+      </Reveal>
+      <Reveal>
+        <Suspense fallback={<SectionSkeleton />}>
+          <ProductSection eyebrow="Bán chạy" title="Được mua nhiều nhất" sort="best_selling" />
+        </Suspense>
+      </Reveal>
 
       <section className="mx-auto grid max-w-7xl gap-6 px-4 pt-4 pb-14 sm:grid-cols-2 lg:grid-cols-4 lg:px-12">
-        {FEATURES.map((f) => (
-          <div key={f.title} className="flex gap-4">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-primary">
+        {FEATURES.map((f, i) => (
+          <Reveal key={f.title} delay={i * 100} className="group flex gap-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-primary transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110">
               <f.icon className="size-5" />
             </span>
             <div>
               <p className="font-semibold">{f.title}</p>
               <p className="text-sm text-muted-foreground">{f.text}</p>
             </div>
-          </div>
+          </Reveal>
         ))}
       </section>
     </ShopFrame>

@@ -1,13 +1,13 @@
 "use client";
 
 // Tổng quan shop (theo Stitch "Tổng quan Kênh người bán"): việc cần xử lý, số dư, sản phẩm bán chạy, đơn chờ xác nhận.
-// Biểu đồ (Chart.js): doanh thu theo ngày/tuần, đơn theo trạng thái, sản phẩm bán chạy, lấy từ GET /seller/stats.
+// Biểu đồ (Chart.js): doanh thu theo ngày/tuần, đơn theo trạng thái, lấy từ GET /seller/stats.
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Ban, Clock, ExternalLink, EyeOff, PackageCheck, Truck, Wallet } from "lucide-react";
 import { toast } from "sonner";
-import { BarChart, dateLabel, DonutChart, HBarChart } from "@/components/charts/charts";
+import { BarChart, dateLabel, DonutChart } from "@/components/charts/charts";
 import { ChartCard, ORDER_STATUS_CHART, RangePicker } from "@/components/charts/chart-card";
 import { ItemThumb } from "@/components/order/item-thumb";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -151,21 +151,6 @@ export function SellerDashboard() {
               labels={stats.data.status_breakdown.map((s) => ORDER_STATUS_CHART[s.status]?.label ?? s.status)}
               data={stats.data.status_breakdown.map((s) => s.count)}
               colors={stats.data.status_breakdown.map((s) => ORDER_STATUS_CHART[s.status]?.color ?? "#999")}
-            />
-          )}
-        </ChartCard>
-        <ChartCard
-          className="lg:col-span-3"
-          title="Sản phẩm bán chạy"
-          description={`Theo số lượng bán (không tính đơn hủy, hoàn trả), ${range.days} ngày gần nhất`}
-          loading={stats.isPending}
-          empty={!stats.data?.top_products.length}
-        >
-          {stats.data && (
-            <HBarChart
-              label="Đã bán"
-              labels={stats.data.top_products.map((p) => p.product_name)}
-              data={stats.data.top_products.map((p) => p.quantity)}
             />
           )}
         </ChartCard>

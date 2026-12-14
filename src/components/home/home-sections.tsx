@@ -32,7 +32,7 @@ export async function FeaturedCategories() {
           <Link
             key={c.id_category}
             href={`/products?category=${c.id_category}`}
-            className="group flex flex-col items-center gap-3 rounded-xl bg-card p-3 text-center shadow-sm transition-shadow hover:shadow-md"
+            className="group flex flex-col items-center gap-3 rounded-xl bg-card p-3 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
           >
             <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-surface-low">
               {c.image ? (

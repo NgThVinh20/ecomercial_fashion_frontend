@@ -1,7 +1,7 @@
 "use client";
 
 // Hồ sơ gian hàng để xét duyệt: thông tin liên hệ, mã số thuế, tài khoản ngân hàng, số dư ví.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { StatusBadge } from "@/components/order/status-badge";
@@ -22,13 +22,24 @@ function Row({ label, value }: { label: string; value?: React.ReactNode }) {
   );
 }
 
-// Ảnh từ Blob (ảnh CCCD đã giải mã): tạo đường dẫn tạm và thu hồi khi đóng
+// Ảnh từ Blob (ảnh CCCD đã giải mã). Đọc thành data URL thay vì URL.createObjectURL: ở chế độ dev, React chạy
+// effect hai lần (gắn, gỡ, gắn lại) nên đường dẫn blob bị thu hồi ngay khi vừa tạo và ảnh không hiện.
 function BlobImage({ blob, alt }: { blob: Blob; alt: string }) {
-  const url = useMemo(() => URL.createObjectURL(blob), [blob]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    const reader = new FileReader();
+    reader.onload = () => active && setSrc(reader.result as string);
+    reader.readAsDataURL(blob);
+    return () => {
+      active = false;
+      reader.abort();
+    };
+  }, [blob]);
+  if (!src) return <div className="h-40 animate-pulse rounded-lg bg-muted" />;
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- ảnh blob: không qua trình tối ưu ảnh của Next
-    <img src={url} alt={alt} className="max-h-56 w-full rounded-lg border bg-surface-low object-contain" />
+    // eslint-disable-next-line @next/next/no-img-element -- ảnh data URL: không qua trình tối ưu ảnh của Next
+    <img src={src} alt={alt} className="max-h-56 w-full rounded-lg border bg-surface-low object-contain" />
   );
 }
 

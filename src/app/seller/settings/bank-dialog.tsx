@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { BankSelect } from "@/components/form/bank-select";
 import { FormField } from "@/components/form/form-field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -40,7 +41,7 @@ export function BankDialog({ onClose, onSaved }: { onClose: () => void; onSaved:
   const submit = async () => {
     if (!f.password) return toast.error("Nhập mật khẩu đăng nhập");
     if (!/^\d{6}$/.test(f.otp)) return toast.error("Mã OTP gồm 6 chữ số");
-    if (f.bank_name.trim().length < 2) return toast.error("Nhập tên ngân hàng");
+    if (!f.bank_name.trim()) return toast.error("Chọn ngân hàng");
     if (!/^\d{6,20}$/.test(f.bank_account_number.trim())) return toast.error("Số tài khoản gồm 6–20 chữ số");
     if (f.bank_account_name.trim().length < 2) return toast.error("Nhập tên chủ tài khoản");
     setBusy(true);
@@ -66,7 +67,7 @@ export function BankDialog({ onClose, onSaved }: { onClose: () => void; onSaved:
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField id="b-name" label="Ngân hàng" required className="sm:col-span-2">
-            <Input id="b-name" className={input} value={f.bank_name} maxLength={100} placeholder="Ví dụ: Vietcombank" onChange={(e) => setF({ ...f, bank_name: e.target.value })} />
+            <BankSelect id="b-name" value={f.bank_name} onChange={(v) => setF({ ...f, bank_name: v })} />
           </FormField>
           <FormField id="b-number" label="Số tài khoản" required>
             <Input id="b-number" className={input} inputMode="numeric" value={f.bank_account_number} onChange={(e) => setF({ ...f, bank_account_number: e.target.value })} />

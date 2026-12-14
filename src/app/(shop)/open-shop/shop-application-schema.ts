@@ -15,7 +15,7 @@ export const shopApplicationSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{10}(-\d{3})?$/, "Mã số thuế gồm 10 số, hoặc 10 số kèm -3 số mã chi nhánh"),
-  bank_name: z.string().trim().min(2, "Vui lòng nhập tên ngân hàng").max(100),
+  bank_name: z.string().trim().min(2, "Vui lòng chọn ngân hàng").max(100),
   bank_account_number: z.string().trim().regex(/^\d{6,20}$/, "Số tài khoản gồm 6–20 chữ số"),
   bank_account_name: z.string().trim().min(2, "Vui lòng nhập tên chủ tài khoản").max(100),
   // CCCD: bắt buộc khi đăng ký lần đầu (form kiểm tra, vì khi sửa hồ sơ có thể để trống nếu không đổi)
