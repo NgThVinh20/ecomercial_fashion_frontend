@@ -1,7 +1,7 @@
 # Fashion Market TLU — Frontend
 
 Giao diện Next.js cho backend sàn thương mại điện tử thời trang (repo `ecomerce_fashion_website`).
-
+Link figma: [text](https://www.figma.com/design/xiwICmyTVkbCYTX1J6D6fd/Comercial_Fashion_Website?node-id=0-1&p=f&t=SEebi8e09Nwxb8vK-0)
 ## Công nghệ
 
 - Next.js 16.5 (App Router, TypeScript, Cache Components), Yarn 1

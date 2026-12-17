@@ -1,0 +1,135 @@
+# CI của frontend, chạy mỗi khi push lên main hoặc mở pull request:
+#   1. check: kiểm tra kiểu, lint, build
+#   2. e2e:   dựng PostgreSQL, Redis, backend có dữ liệu mẫu, chạy frontend rồi chạy Playwright
+#             (đăng nhập, đặt hàng COD, thanh toán VNPay giả lập)
+# Mọi khóa bên dưới chỉ dùng cho môi trường kiểm thử dựng tạm trong CI, không phải khóa thật.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - name: Kiểm tra kiểu
+        run: yarn typecheck
+      - name: Lint
+        run: yarn lint
+      - name: Build
+        run: yarn build
+        env:
+          BACKEND_URL: http://localhost:3000
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U app" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Backend
+      NODE_ENV: development
+      DATABASE_URL: postgresql://app:app@localhost:5432/e2e
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: e2e-jwt-secret-only-for-tests-0000000000
+      CLOUDINARY_CLOUD_NAME: e2e
+      CLOUDINARY_API_KEY: e2e
+      CLOUDINARY_API_SECRET: e2e
+      VNP_TMN_CODE: E2ETEST1
+      VNP_HASH_SECRET: e2e-vnpay-secret-only-for-tests-000000
+      VNP_RETURN_URL: http://localhost:3001/payment/vnpay-return
+      SHIPPING_WEBHOOK_SECRET: e2e-shipping-secret-only-for-tests
+      CCCD_ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+      RATE_LIMIT_ENABLED: "false"
+      FAKE_UPLOAD: "1" # dữ liệu mẫu giữ link ảnh Unsplash, không tải lên Cloudinary
+      # Frontend
+      BACKEND_URL: http://localhost:3000
+      E2E_ALLOW_UNSPLASH: "1"
+    steps:
+      - name: Lấy mã frontend
+        uses: actions/checkout@v4
+
+      - name: Lấy mã backend
+        uses: actions/checkout@v4
+        with:
+          repository: NgThVinh20/ecommerce_fashion_website
+          ref: main
+          path: backend
+          # Repo backend để private thì tạo secret BACKEND_REPO_TOKEN (token chỉ có quyền đọc repo backend)
+          token: ${{ secrets.BACKEND_REPO_TOKEN || github.token }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+          cache-dependency-path: |
+            yarn.lock
+            backend/yarn.lock
+
+      - name: Backend - cài thư viện, tạo bảng, nạp dữ liệu mẫu
+        working-directory: backend
+        run: |
+          yarn install --frozen-lockfile
+          yarn prisma migrate deploy
+          yarn seed:demo
+
+      - name: Backend - chạy
+        working-directory: backend
+        run: |
+          nohup yarn dev > ../backend.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http-get://localhost:3000/api/v1/products
+
+      - name: Frontend - cài thư viện, build, chạy
+        run: |
+          yarn install --frozen-lockfile
+          yarn build
+          nohup yarn start > frontend.log 2>&1 &
+          npx --yes wait-on@8 -t 60000 http-get://localhost:3001/
+
+      - name: Cài trình duyệt cho Playwright
+        run: yarn playwright install --with-deps chromium
+
+      - name: Chạy kiểm thử E2E
+        run: yarn test:e2e
+
+      - name: Lưu báo cáo khi lỗi
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+            backend.log
+            frontend.log
+          retention-days: 7

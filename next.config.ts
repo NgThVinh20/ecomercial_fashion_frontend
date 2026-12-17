@@ -23,7 +23,11 @@ const nextConfig: NextConfig = {
 
   // Ảnh sản phẩm lưu trên Cloudinary
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "res.cloudinary.com" },
+      // Kiểm thử E2E: dữ liệu mẫu (yarn seed:demo với FAKE_UPLOAD=1) giữ nguyên link ảnh Unsplash
+      ...(process.env.E2E_ALLOW_UNSPLASH === "1" ? [{ protocol: "https" as const, hostname: "images.unsplash.com" }] : []),
+    ],
   },
 };
 
