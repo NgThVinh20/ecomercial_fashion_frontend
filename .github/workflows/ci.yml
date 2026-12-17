@@ -57,8 +57,7 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      # Backend
-      NODE_ENV: development
+      # Backend (NODE_ENV để trống: backend mặc định development, còn next build bắt buộc production)
       DATABASE_URL: postgresql://app:app@localhost:5432/e2e
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: e2e-jwt-secret-only-for-tests-0000000000
